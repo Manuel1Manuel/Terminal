@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Command Prompt</title>
+<meta name="claude:search" content="A Windows Terminal lookalike running Command Prompt in the browser. Type help to list cmd-style commands such as dir, cd, type, copy and del on a persistent virtual drive, and launch small apps like notepad, calc and camera. Built to be added to an iPad home screen.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CMD">
+<style>
+:root{--bg:#0c0c0c;--fg:#cccccc;--tab:#1f1f1f;--bar:#2d2d2d;--ac:#3a96dd;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
+body{display:flex;flex-direction:column;font-family:"Cascadia Mono",Consolas,"Courier New",monospace;color:var(--fg);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#bar{display:flex;align-items:flex-end;background:var(--bar);height:38px;flex:none;padding:0 8px;font:13px "Segoe UI",system-ui,sans-serif;color:#fff}
+#tab{background:var(--bg);padding:8px 14px;border-radius:8px 8px 0 0;display:flex;gap:8px;align-items:center;height:32px}
+#tab i{width:14px;height:14px;background:#0c0c0c;border:1px solid #888;display:inline-block;font:700 8px/12px Consolas,monospace;text-align:center;font-style:normal}
+#plus{padding:0 12px;font-size:18px;opacity:.7;align-self:center}
+#term{flex:1;overflow-y:auto;padding:6px 10px;font-size:15px;line-height:1.25;white-space:pre-wrap;word-break:break-all;-webkit-overflow-scrolling:touch}
+#line{display:flex;align-items:flex-start}
+#pr{white-space:pre}
+#in{flex:1;background:none;border:0;outline:0;color:inherit;font:inherit;caret-color:#ccc;padding:0;min-width:0}
+.sel::selection{background:#fff;color:#000}
+#app{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px;z-index:9}
+#win{background:#fff;color:#000;width:min(720px,100%);height:min(560px,92%);display:flex;flex-direction:column;border:1px solid #555;font:14px "Segoe UI",system-ui,sans-serif;box-shadow:0 8px 40px #000}
+#wt{background:#e6e6e6;display:flex;justify-content:space-between;align-items:center;padding:0 0 0 10px;height:34px;flex:none}
+#wt b{font-weight:400}#x{width:46px;height:34px;border:0;background:none;font-size:16px}#x:active{background:#e81123;color:#fff}
+#wb{flex:1;display:flex;flex-direction:column;min-height:0;padding:8px;gap:8px}
+#wb textarea{flex:1;border:1px solid #ccc;font:15px Consolas,monospace;padding:6px;resize:none;color:#000;background:#fff}
+#wb button{font:inherit;padding:8px 14px;border:1px solid #999;background:#e1e1e1;color:#000}
+#wb video{width:100%;flex:1;min-height:0;background:#000;object-fit:cover}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:1}
+.calc button{font-size:20px}.disp{font:32px "Segoe UI";text-align:right;padding:10px;background:#f3f3f3;min-height:60px;overflow:hidden}
+</style></head><body>
+<div id="bar"><div id="tab"><i>C:\</i>Command Prompt<span style="opacity:.6;margin-left:8px">✕</span></div><div id="plus">+</div></div>
+<div id="term"><div id="out"></div><div id="line"><span id="pr"></span><input id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></div></div>
+<div id="app"><div id="win"><div id="wt"><b id="wtt"></b><button id="x">✕</button></div><div id="wb"></div></div></div>
+<script>
+const $=s=>document.querySelector(s),out=$('#out'),inp=$('#in'),term=$('#term'),pr=$('#pr');
+let fs,cwd=['C:','Users','User'],hist=[],hi=0,vars={USERNAME:'User',COMPUTERNAME:'IPAD-PC',OS:'Windows_NT',PROMPT:'$P$G'},stream=null,pending=null;
+const KEY='cmdfs1';
+function seed(){return {t:'d',c:{'Users':{t:'d',c:{'User':{t:'d',c:{'Documents':{t:'d',c:{'readme.txt':{t:'f',s:'Welcome to your virtual C: drive.\nFiles you create here are saved on this device.\nTry: notepad readme.txt\n'}}},'Desktop':{t:'d',c:{}},'Downloads':{t:'d',c:{}}}}}},'Windows':{t:'d',c:{'System32':{t:'d',c:{}},'win.ini':{t:'f',s:'; for 16-bit app support\n[fonts]\n'}}},'Program Files':{t:'d',c:{}}}}}
+try{fs=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!fs)fs=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(fs))}catch(e){}};
+const root=()=>fs;
+function walk(parts){let n=fs;for(const p of parts.slice(1)){if(!n||n.t!=='d')return null;const k=Object.keys(n.c).find(x=>x.toLowerCase()===p.toLowerCase());if(!k)return null;n=n.c[k]}return n}
+function resolve(p){p=(p||'').replace(/^"|"$/g,'').replace(/\//g,'\\');let parts;if(/^[a-z]:/i.test(p)){parts=p.split('\\').filter(Boolean);parts[0]='C:'}else if(p.startsWith('\\')){parts=['C:',...p.split('\\').filter(Boolean)]}else parts=[...cwd,...p.split('\\').filter(Boolean)];const r=[];for(const x of parts){if(x==='.')continue;if(x==='..'){if(r.length>1)r.pop()}else r.push(x)}if(!r.length)r.push('C:');return r}
+const pstr=a=>a.length===1?'C:\\':a.join('\\');
+const node=p=>walk(resolve(p));
+function parent(p){const r=resolve(p);const name=r.pop();return [walk(r),name,r]}
+function w(t='',c){const d=document.createElement('div');d.textContent=t;if(c)d.style.color=c;out.appendChild(d);}
+function wl(a){w(a.join('\n'))}
+function prompt(){pr.textContent=pstr(cwd)+'>'}
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+const fmtD=d=>`${pad(d.getMonth()+1)}/${pad(d.getDate())}/${d.getFullYear()}`;
+const fmtT=d=>{let h=d.getHours(),a=h<12?'AM':'PM';h=h%12||12;return `${pad(h)}:${pad(d.getMinutes())} ${a}`};
+const size=n=>n.t==='f'?n.s.length:0;
+const wild=(pat)=>new RegExp('^'+pat.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i');
+function args(s){const m=s.match(/"[^"]*"|\S+/g)||[];return m.map(x=>x.replace(/^"|"$/g,''))}
+
+const C={
+help(a){if(a[0]){const h=H[a[0].toLowerCase()];return w(h||`This command is not supported by the help utility.  Try "${a[0]} /?".`)}
+w('For more information on a specific command, type HELP command-name');
+Object.keys(H).forEach(k=>w(k.toUpperCase().padEnd(16)+H[k].split('\n')[0]))},
+cls(){out.innerHTML=''},
+ver(){w('\nMicrosoft Windows [Version 10.0.22631.4460]')},
+echo(a,raw){const t=raw.replace(/^echo\s?/i,'');w(t===''?'ECHO is on.':t)},
+date(){w('The current date is: '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()]+' '+fmtD(new Date()))},
+time(){const d=new Date();w(`The current time is: ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(Math.floor(d.getMilliseconds()/10))}`)},
+whoami(){w('ipad-pc\\user')},hostname(){w('IPAD-PC')},
+cd(a){if(!a.length)return w(pstr(cwd));if(/^\/d$/i.test(a[0]))a.shift();const p=a.join(' ');const r=resolve(p),n=walk(r);if(!n||n.t!=='d')return w('The system cannot find the path specified.');cwd=r},
+chdir(a){C.cd(a)},
+dir(a){const pat=a.filter(x=>!x.startsWith('/'))[0];let r=cwd,n=walk(r),f=null;if(pat){const rr=resolve(pat),nn=walk(rr);if(nn&&nn.t==='d'){r=rr;n=nn}else if(nn){r=rr.slice(0,-1);n=walk(r);f=rr[rr.length-1]}else{const last=rr[rr.length-1];if(/[*?]/.test(last)){r=rr.slice(0,-1);n=walk(r);f=last}else{w(' Volume in drive C has no label.');w(' Directory of '+pstr(rr.slice(0,-1)));w('');return w('File Not Found')}}}
+if(!n)return w('File Not Found');const re=f?wild(f):null;const bare=a.some(x=>/^\/b$/i.test(x));
+let ks=Object.keys(n.c).filter(k=>!re||re.test(k)).sort((x,y)=>(n.c[y].t==='d')-(n.c[x].t==='d')||x.localeCompare(y));
+if(bare)return ks.forEach(k=>w(k));
+w(' Volume in drive C has no label.');w(' Volume Serial Number is 4A2F-9C1D');w('');w(' Directory of '+pstr(r));w('');
+const now=new Date();let fc=0,dc=0,tb=0;
+if(!re&&r.length>1){w(`${fmtD(now)}  ${fmtT(now)}    <DIR>          .`);w(`${fmtD(now)}  ${fmtT(now)}    <DIR>          ..`);dc+=2}
+ks.forEach(k=>{const e=n.c[k];if(e.t==='d'){dc++;w(`${fmtD(now)}  ${fmtT(now)}    <DIR>          ${k}`)}else{fc++;tb+=size(e);w(`${fmtD(now)}  ${fmtT(now)} ${String(size(e)).padStart(14)} ${k}`)}});
+w(`${String(fc).padStart(15)} File(s) ${String(tb).padStart(14)} bytes`);w(`${String(dc).padStart(15)} Dir(s)  ${(48e9).toLocaleString('en-US').padStart(17)} bytes free`)},
+mkdir(a){if(!a.length)return w('The syntax of the command is incorrect.');a.forEach(p=>{const[pn,nm]=parent(p);if(!pn||pn.t!=='d')return w('The system cannot find the path specified.');if(Object.keys(pn.c).some(k=>k.toLowerCase()===nm.toLowerCase()))return w(`A subdirectory or file ${p} already exists.`);pn.c[nm]={t:'d',c:{}}});save()},
+rmdir(a){const p=a.filter(x=>!x.startsWith('/'))[0],s=a.some(x=>/^\/s$/i.test(x));const[pn,nm]=parent(p||'');if(!pn)return w('The system cannot find the file specified.');const k=Object.keys(pn.c).find(x=>x.toLowerCase()===nm.toLowerCase());if(!k||pn.c[k].t!=='d')return w('The system cannot find the file specified.');if(Object.keys(pn.c[k].c).length&&!s)return w('The directory is not empty.');delete pn.c[k];save()},
+type(a){if(!a.length)return w('The syntax of the command is incorrect.');a.forEach(p=>{const n=node(p);if(!n)return w('The system cannot find the file specified.');if(n.t==='d')return w('Access is denied.');w(n.s)})},
+more(a){C.type(a)},
+copy(a){if(a.length<2)return w('The syntax of the command is incorrect.');const n=node(a[0]);if(!n||n.t!=='f')return w('The system cannot find the file specified.');let[pn,nm]=parent(a[1]);const d=node(a[1]);if(d&&d.t==='d'){pn=d;nm=resolve(a[0]).pop()}if(!pn)return w('The system cannot find the path specified.');pn.c[nm]={t:'f',s:n.s};save();w('        1 file(s) copied.')},
+move(a){if(a.length<2)return w('The syntax of the command is incorrect.');const[sp,sn]=parent(a[0]);const k=sp&&Object.keys(sp.c).find(x=>x.toLowerCase()===sn.toLowerCase());if(!k)return w('The system cannot find the file specified.');let[dp,dn]=parent(a[1]);const d=node(a[1]);if(d&&d.t==='d'){dp=d;dn=k}dp.c[dn]=sp.c[k];delete sp.c[k];save();w('        1 file(s) moved.')},
+ren(a){if(a.length<2)return w('The syntax of the command is incorrect.');const[p,n]=parent(a[0]);const k=p&&Object.keys(p.c).find(x=>x.toLowerCase()===n.toLowerCase());if(!k)return w('The system cannot find the file specified.');p.c[a[1]]=p.c[k];delete p.c[k];save()},
+rename(a){C.ren(a)},
+del(a){const pa=a.filter(x=>!x.startsWith('/'))[0];if(!pa)return w('The syntax of the command is incorrect.');const[p,n]=parent(pa);if(!p)return w('Could Not Find '+resolve(pa).join('\\'));const re=wild(n);const ks=Object.keys(p.c).filter(k=>re.test(k)&&p.c[k].t==='f');if(!ks.length)return w('Could Not Find '+resolve(pa).join('\\'));ks.forEach(k=>delete p.c[k]);save()},
+erase(a){C.del(a)},
+tree(a){const n=node(a[0]||'.');if(!n||n.t!=='d')return w('Invalid path');w('Folder PATH listing');w('Volume serial number is 4A2F-9C1D');w(pstr(a[0]?resolve(a[0]):cwd));const rec=(n,pre)=>{const ks=Object.keys(n.c).filter(k=>n.c[k].t==='d');ks.forEach((k,i)=>{const l=i===ks.length-1;w(pre+(l?'└───':'├───')+k);rec(n.c[k],pre+(l?'    ':'│   '))})};rec(n,'')},
+find(a){const q=a.find(x=>!x.startsWith('/'));const f=a.filter(x=>!x.startsWith('/')).slice(1);f.forEach(p=>{const n=node(p);if(!n||n.t!=='f')return w('File not found - '+p);w('\n---------- '+p.toUpperCase());n.s.split('\n').forEach(l=>{if(l.toLowerCase().includes((q||'').toLowerCase()))w(l)})})},
+findstr(a){C.find(a.filter(x=>!x.startsWith('/')))},
+touch(a){a.forEach(p=>{const[pn,nm]=parent(p);if(pn&&!Object.keys(pn.c).length||pn)pn.c[nm]=pn.c[nm]||{t:'f',s:''}});save()},
+set(a,raw){const t=raw.replace(/^set\s*/i,'');if(!t)return Object.keys(vars).sort().forEach(k=>w(k+'='+vars[k]));const i=t.indexOf('=');if(i<0){const m=Object.keys(vars).filter(k=>k.toLowerCase().startsWith(t.toLowerCase()));return m.length?m.forEach(k=>w(k+'='+vars[k])):w(`Environment variable ${t} not defined`)}const k=t.slice(0,i).toUpperCase(),v=t.slice(i+1);if(v)vars[k]=v;else delete vars[k]},
+path(){w('PATH=C:\\Windows\\system32;C:\\Windows')},
+title(a){document.title=a.join(' ')||'Command Prompt'},
+color(a){const m='0123456789abcdef',s=a[0];if(!s||s.length!==2)return term.style.color=document.body.style.color='',document.documentElement.style.setProperty('--bg','#0c0c0c');const P=['#0c0c0c','#0037da','#13a10e','#3a96dd','#c50f1f','#881798','#c19c00','#cccccc','#767676','#3b78ff','#16c60c','#61d6d6','#e74856','#b4009e','#f9f1a5','#f2f2f2'];const b=m.indexOf(s[0].toLowerCase()),f=m.indexOf(s[1].toLowerCase());if(b<0||f<0||b===f)return;document.documentElement.style.setProperty('--bg',P[b]);document.body.style.color=P[f];term.style.background=P[b]},
+tasklist(){w('Image Name                     PID Session Name        Mem Usage');w('========================= ======== ================ ============');[['System',4],['explorer.exe',1832],['cmd.exe',4120],...apps].forEach(([n,p])=>w(String(n).padEnd(25)+' '+String(p).padStart(8)+' Console              '+(12e3+p%999).toLocaleString('en-US')+' K'))},
+taskkill(a){const i=a.findIndex(x=>/^\/(im|pid)$/i.test(x));const t=a[i+1];if(!t)return w('ERROR: Invalid syntax.');const k=apps.findIndex(x=>x[0].toLowerCase()===t.toLowerCase()||String(x[1])===t);if(k<0)return w(`ERROR: The process "${t}" not found.`);closeApp();apps.splice(k,1);w(`SUCCESS: Sent termination signal to process "${t}".`)},
+ipconfig(){w('\nWindows IP Configuration\n\nWireless LAN adapter Wi-Fi:\n\n   Connection-specific DNS Suffix  . : home\n   IPv4 Address. . . . . . . . . . . : 192.168.1.42\n   Subnet Mask . . . . . . . . . . . : 255.255.255.0\n   Default Gateway . . . . . . . . . : 192.168.1.1')},
+ping(a){const h=a[0];if(!h)return w('Usage: ping target_name');w(`\nPinging ${h} with 32 bytes of data:`);let n=0;const t=setInterval(()=>{n++;w(`Reply from ${h}: bytes=32 time=${8+Math.floor(Math.random()*20)}ms TTL=117`);if(n===4){clearInterval(t);w(`\nPing statistics for ${h}:\n    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)`)}},350)},
+systeminfo(){const n=navigator;w(`Host Name:                 IPAD-PC\nOS Name:                   Microsoft Windows 11 Pro\nOS Version:                10.0.22631 Build 22631\nSystem Type:               ${n.platform||'x64-based PC'}\nProcessor(s):              ${n.hardwareConcurrency||'?'} logical cores\nTotal Physical Memory:     ${n.deviceMemory?n.deviceMemory*1024+' MB':'N/A'}\nInput Locale:              ${n.language}\nTime Zone:                 ${Intl.DateTimeFormat().resolvedOptions().timeZone}\nScreen:                    ${screen.width}x${screen.height}`)},
+vol(){w(' Volume in drive C has no label.\n Volume Serial Number is 4A2F-9C1D')},
+pause(){w('Press any key to continue . . .')},
+exit(){w('Session closed. Close the tab or swipe the app away.')},
+cmd(){w('Microsoft Windows [Version 10.0.22631.4460]\n(c) Microsoft Corporation. All rights reserved.')},
+clip(){navigator.clipboard.readText().then(t=>w(t)).catch(()=>w('Access is denied.'))},
+battery(){navigator.getBattery?navigator.getBattery().then(b=>w(`Battery: ${Math.round(b.level*100)}%${b.charging?' (charging)':''}`)):w('Battery API not available.')},
+location(){navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>w(`Latitude: ${p.coords.latitude.toFixed(5)}\nLongitude: ${p.coords.longitude.toFixed(5)}\nAccuracy: ${Math.round(p.coords.accuracy)} m`),()=>w('Access is denied.')):w('Not available.')},
+start(a){C.run(a)},
+run(a){const n=(a[0]||'').toLowerCase().replace(/\.exe$/,'');if(!n)return w('The syntax of the command is incorrect.');if(!(n in A))return w(`The system cannot find the file ${a[0]}.`);A[n](a.slice(1))},
+apps(){w('Available apps (type the name to start):\n  notepad [file]   Text editor\n  calc             Calculator\n  camera           Camera (device camera)\n  edit [file]      Alias of notepad')},
+};
+const H={
+help:'Provides help information for Windows commands.',cls:'Clears the screen.',cd:'Displays the name of or changes the current directory.',chdir:'Same as CD.',copy:'Copies one file to another location.',date:'Displays the date.',del:'Deletes one or more files.',dir:'Displays a list of files and subdirectories.\nDIR [path] [/B]',echo:'Displays messages.',erase:'Same as DEL.',exit:'Quits the CMD.EXE program.',find:'Searches for a text string in files.\nFIND "string" file',findstr:'Searches for strings in files.',hostname:'Prints the name of the host.',ipconfig:'Displays IP configuration.',mkdir:'Creates a directory.',more:'Displays output one screen at a time.',move:'Moves a file to another location.',path:'Displays the search path.',ping:'Sends echo requests to a host.',ren:'Renames a file.',rename:'Same as REN.',rmdir:'Removes a directory.\nRMDIR [/S] path',set:'Displays, sets, or removes environment variables.',start:'Starts an app: START notepad file.txt',systeminfo:'Displays machine properties.',taskkill:'Ends a running app: TASKKILL /IM name',tasklist:'Lists running processes.',time:'Displays the time.',title:'Sets the window title.',touch:'Creates an empty file.',tree:'Graphically displays the folder structure.',type:'Displays the contents of a text file.',ver:'Displays the Windows version.',vol:'Displays the volume label.',whoami:'Displays the current user.',color:'Sets console colors. COLOR bf (e.g. COLOR 0A)',apps:'Lists apps you can start.',battery:'Shows battery status (iPad).',location:'Shows GPS position (iPad).',clip:'Prints clipboard contents.'};
+let apps=[];
+const A={notepad(a){const p=a[0];let n=p?node(p):null;if(n&&n.t==='d')return w('Access is denied.');open('Notepad - '+(p||'Untitled'),()=>{const t=document.createElement('textarea');t.value=n?n.s:'';const b=document.createElement('button');b.textContent='Save';b.onclick=()=>{let name=p||prompt0();if(!name)return;const[pn,nm]=parent(name);if(!pn)return;pn.c[nm]={t:'f',s:t.value};save();b.textContent='Saved ✓';setTimeout(()=>b.textContent='Save',900)};return[t,b]},'notepad.exe')},
+edit(a){A.notepad(a)},
+calc(){open('Calculator',()=>{const d=document.createElement('div');d.className='disp';d.textContent='0';const g=document.createElement('div');g.className='calc';let e='';['C','(',')','/','7','8','9','*','4','5','6','-','1','2','3','+','0','.','⌫','='].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{if(k==='C')e='';else if(k==='⌫')e=e.slice(0,-1);else if(k==='='){try{e=String(Function('"use strict";return ('+(e||0)+')')())}catch(x){e=''}}else e+=k;d.textContent=e||'0'};g.appendChild(b)});return[d,g]},'calculator.exe')},
+camera(){open('Camera',()=>{const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.muted=true;navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>{stream=s;v.srcObject=s}).catch(()=>{v.poster='';w('Camera: access is denied.')});return[v]},'camera.exe')}};
+function prompt0(){return window.prompt?'':''}
+function open(title,build,exe){$('#wtt').textContent=title;const b=$('#wb');b.innerHTML='';build().forEach(x=>b.appendChild(x));$('#app').style.display='flex';apps.push([exe,3000+Math.floor(Math.random()*6000)])}
+function closeApp(){$('#app').style.display='none';if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#wb').innerHTML='';apps=[];inp.focus()}
+$('#x').onclick=closeApp;
+function exec(raw){const s=raw.trim();w(pr.textContent+raw);if(!s)return;const a=args(s),c=a.shift().toLowerCase();if(/^[a-z]:$/i.test(c)&&c.length===2)return;
+if(a[0]==='/?'&&H[c])return w(H[c]);
+if(C[c]&&!['run','apps_'].includes(c))return C[c](a,s);
+if(c in A)return A[c](a);if(c in S)return launch(c,a);
+const n=c.replace(/\.exe$/,'');if(n in A)return A[n](a);
+w(`'${a.length?c:s.split(/\s/)[0]}' is not recognized as an internal or external command,\noperable program or batch file.`)}
+inp.addEventListener('keydown',e=>{
+if(e.key==='Enter'){const v=inp.value;if(v.trim())hist.push(v);hi=hist.length;inp.value='';exec(v);w('');out.lastChild.remove();const sp=document.createElement('div');sp.style.height='0';out.appendChild(sp);prompt();term.scrollTop=term.scrollHeight}
+else if(e.key==='ArrowUp'){e.preventDefault();if(hi>0)inp.value=hist[--hi]}
+else if(e.key==='ArrowDown'){e.preventDefault();inp.value=hi<hist.length-1?hist[++hi]:(hi=hist.length,'')}
+else if(e.key==='Tab'){e.preventDefault();const p=inp.value.split(' ');const last=p.pop(),i=last.lastIndexOf('\\');const dir=i>=0?last.slice(0,i+1):'',pre=last.slice(i+1).toLowerCase();let n=walk(resolve(dir||'.'));if(!n||n.t!=='d')return;const m=Object.keys(n.c).filter(k=>k.toLowerCase().startsWith(pre));if(m.length){p.push(dir+(/ /.test(m[0])?`"${m[0]}"`:m[0]));inp.value=p.join(' ')}}
+else if(e.ctrlKey&&e.key==='l'){e.preventDefault();C.cls()}});
+term.addEventListener('click',()=>{if(!getSelection().toString())inp.focus()});
+w('Microsoft Windows [Version 10.0.22631.4460]');w('(c) Microsoft Corporation. All rights reserved.');w('');w('Type HELP for a list of commands, APPS for startable apps.');w('');
+const S={teams:'msteams://',outlook:'ms-outlook://',word:'ms-word://',excel:'ms-excel://',powerpoint:'ms-powerpoint://',onenote:'onenote://',onedrive:'ms-onedrive://',zoom:'zoomus://',slack:'slack://',spotify:'spotify://',whatsapp:'whatsapp://',telegram:'tg://',youtube:'youtube://',facetime:'facetime://',mail:'mailto:',phone:'tel:',sms:'sms:',maps:'maps://',files:'shareddocuments://',shortcuts:'shortcuts://',music:'music://',notes:'mobilenotes://',photos:'photos-redirect://',calendar:'calshow://',appstore:'itms-apps://'};
+function launch(n,r){let u=S[n];if(n==='mail')u='mailto:'+(r[0]||'');if(n==='phone')u='tel:'+(r[0]||'');if(n==='sms')u='sms:'+(r[0]||'');if(n==='facetime')u='facetime://'+(r[0]||'');if(n==='maps'&&r.length)u='maps://?q='+encodeURIComponent(r.join(' '));if(n==='shortcuts'&&r.length)u='shortcuts://run-shortcut?name='+encodeURIComponent(r.join(' '));w('Starting '+n+'...');const a=document.createElement('a');a.href=u;a.rel='noopener';a.textContent='>> Tap here to open '+n+' <<';a.style.cssText='color:#3a96dd;text-decoration:underline;padding:6px 0;display:inline-block';const d=document.createElement('div');d.appendChild(a);out.appendChild(d);try{a.click()}catch(e){}setTimeout(()=>{if(!document.hidden)w('If '+n+' did not open, tap the link above (iOS sometimes blocks automatic launches).')},1500)}
+const _run=C.run;
+Object.assign(C,{
+run(a){const n=(a[0]||'').toLowerCase().replace('.exe','');if(n.startsWith('http')){location.href=a[0];return}if(n in S)return launch(n,a.slice(1));_run(a)},
+apps(){w('Real iPad apps (type the name, e.g. teams, maps Berlin, mail a@b.de, shortcuts MyName):');w('  '+Object.keys(S).join(', '));w('Built-in: notepad [file], calc, camera. Use START https://... for websites.')},
+mount(){const f=document.createElement('input');f.type='file';f.multiple=true;f.onchange=()=>[...f.files].forEach(x=>{const r=new FileReader();r.onload=()=>{walk(cwd).c[x.name]={t:'f',s:String(r.result)};save();w(x.name+' imported ('+x.size+' bytes).')};r.readAsText(x)});f.click();w('Choose files from the iPad Files app...')},
+export(a){const n=node(a[0]||'');if(!n||n.t!=='f')return w('The system cannot find the file specified.');const nm=resolve(a[0]).pop(),file=new File([n.s],nm,{type:'text/plain'});if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=nm;l.click()}w('Exporting '+nm+'...')},
+motion(){const go=()=>{let n=0;const h=e=>{const r=e.rotationRate||{};if(n++%10===0)w('alpha='+(r.alpha||0).toFixed(1)+' beta='+(r.beta||0).toFixed(1)+' gamma='+(r.gamma||0).toFixed(1))};addEventListener('devicemotion',h);setTimeout(()=>{removeEventListener('devicemotion',h);w('Gyroscope stopped.')},4000)};typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission?DeviceMotionEvent.requestPermission().then(r=>r==='granted'?go():w('Access is denied.')):go()},
+mic(){navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{const c=new AudioContext(),an=c.createAnalyser(),d=new Uint8Array(an.fftSize);c.createMediaStreamSource(s).connect(an);let n=0;const t=setInterval(()=>{an.getByteTimeDomainData(d);const l=Math.max(...d.map(v=>Math.abs(v-128)));w('MIC '+'█'.repeat(Math.round(l/4)));if(++n>12){clearInterval(t);s.getTracks().forEach(x=>x.stop());c.close()}},300)}).catch(()=>w('Microphone: access is denied.'))},
+wake(){navigator.wakeLock?navigator.wakeLock.request('screen').then(()=>w('Screen will stay on.')).catch(()=>w('Access is denied.')):w('Not available.')}});
+Object.assign(H,{mount:'Imports files from the iPad Files app into the current folder.',export:'Shares/saves a file to the iPad: EXPORT file.txt',motion:'Shows gyroscope data for 4 seconds.',mic:'Shows live microphone level.',wake:'Keeps the screen on.',teams:'Opens the real Microsoft Teams app (also outlook, maps, mail, ...).',shortcuts:'Runs an iOS Shortcut by name: SHORTCUTS name'});
+prompt();inp.focus();
+</script></body></html>
