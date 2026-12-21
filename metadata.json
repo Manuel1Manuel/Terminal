@@ -1,0 +1,6 @@
+{
+  "name": "NULLSPACE — Deep Space Explorer",
+  "description": "High-fidelity real-time 3D deep space exploration engine with procedural PBR planets, GLSL solar plasma & corona shaders, Rayleigh/Mie atmospheres, shadow-receiving planetary rings, HDR post-processing, and scalable graphics profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
