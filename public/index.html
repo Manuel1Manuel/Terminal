@@ -22,6 +22,7 @@ h2{margin:0 0 14px;font-size:19px}
 .key{display:block;margin-bottom:6px;color:#91a2bf;font-size:12px}
 .value{overflow-wrap:anywhere;font-size:14px;line-height:1.45}
 .status{color:#aab4c8;font-size:13px}
+[hidden]{display:none!important}
 footer{padding:8px 2px 30px}
 </style>
 </head>
@@ -31,8 +32,8 @@ footer{padding:8px 2px 30px}
 <h1>Was dein Browser preisgibt</h1>
 <div id="roleBadge" style="display:inline-block;margin:4px 0 12px;padding:7px 12px;border:1px solid #46536b;border-radius:999px;background:#263248;font-size:13px;font-weight:bold">Rolle wird geprüft …</div>
 <p>Diese Seite zeigt Informationen, die dein Browser oder der Cloudflare-Server bei diesem Aufruf bereitstellt. Der letzte Messstand wird lokal in diesem Browser gespeichert.</p>
-<section id="consent" style="margin:18px 0;padding:18px;background:#1c2230;border:1px solid #30394b;border-radius:16px"><h2>Freiwillige Datenerfassung</h2><p class="note">Die Besuchsstatistik wird nur mit deiner freiwilligen Zustimmung gespeichert. IP-Adresse und ungefähre Standortdaten kannst du unabhängig voneinander erlauben. Cloudflare verarbeitet die IP-Adresse technisch bereits beim Seitenaufruf. Du kannst deine Auswahl jederzeit hier widerrufen.</p><label style="display:block;margin:12px 0"><input id="analyticsConsent" type="checkbox"> Ich stimme der anonymisierten Besuchsstatistik (Besucherkennung und Besuchszahl) zu.</label><label style="display:block;margin:12px 0"><input id="ipConsent" type="checkbox"> Ich erlaube zusätzlich die Speicherung meiner IP-Adresse.</label>
-<label style="display:block;margin:12px 0"><input id="locationConsent" type="checkbox"> Ich erlaube zusätzlich die Speicherung meines ungefähren Standorts aus IP-Geodaten.</label><button id="saveConsent" type="button">Einwilligung speichern</button><span id="consentStatus" class="status"></span></section><div class="actions">
+<section id="consent" style="margin:18px 0;padding:18px;background:#1c2230;border:1px solid #30394b;border-radius:16px"><h2>Freiwillige Datenerfassung</h2><p class="note">Du bestätigst deine Auswahl einmal pro Browserprofil. Sie bleibt für weitere Besuche gespeichert, bis du sie hier änderst oder widerrufst. Die Besuchsstatistik verwendet dafür eine zufällige Browserkennung, die auf diesem Gerät gespeichert wird. IP-Adresse und ungefähre Standortdaten kannst du unabhängig davon erlauben. Cloudflare verarbeitet die IP-Adresse technisch bereits beim Seitenaufruf.</p><label style="display:block;margin:12px 0"><input id="analyticsConsent" type="checkbox"> Ich stimme der Besuchsstatistik und der Speicherung einer zufälligen Browserkennung in diesem Browser zu.</label><label style="display:block;margin:12px 0"><input id="ipConsent" type="checkbox"> Ich erlaube zusätzlich die Speicherung meiner IP-Adresse.</label>
+<label style="display:block;margin:12px 0"><input id="locationConsent" type="checkbox"> Ich erlaube zusätzlich die Speicherung meines ungefähren Standorts aus IP-Geodaten.</label><button id="saveConsent" type="button">Auswahl speichern</button> <span id="consentStatus" class="status"></span></section><button id="manageConsent" type="button" hidden>Datenschutzeinstellungen ändern oder widerrufen</button><div class="actions">
 <button id="refresh">Daten aktualisieren</button>
 <button id="clear">Gespeicherte Daten löschen</button>
 </div>
@@ -47,8 +48,38 @@ const visitKey = "terminal_website_visit_count";
 const visitorKey = "terminal_visitor_id";
 const analyticsKey = "terminal_analytics_consent";
 const ipConsentKey = "terminal_ip_location_consent";
+const consentChoiceKey = "terminal_consent_choice_v1";
 const sectionsElement = document.getElementById("sections");
 const statusElement = document.getElementById("status");
+
+function restoreConsentChoice() {
+    const saved = localStorage.getItem(consentChoiceKey);
+    if (saved) {
+        try {
+            const choice = JSON.parse(saved);
+            if (choice.version === 1) return choice;
+        } catch {}
+    }
+    if (localStorage.getItem(analyticsKey) !== null) {
+        const choice = {
+            version: 1,
+            analytics: localStorage.getItem(analyticsKey) === "true",
+            ip: localStorage.getItem(ipConsentKey) === "true",
+            location: localStorage.getItem("terminal_location_consent") === "true",
+            savedAt: new Date().toISOString()
+        };
+        localStorage.setItem(consentChoiceKey, JSON.stringify(choice));
+        return choice;
+    }
+    return null;
+}
+
+function updateConsentVisibility() {
+    const hasChoice = Boolean(restoreConsentChoice());
+    document.getElementById("consent").hidden = hasChoice;
+    document.getElementById("manageConsent").hidden = !hasChoice;
+    if (hasChoice) document.getElementById("consentStatus").textContent = "Deine Auswahl ist für diesen Browser gespeichert.";
+}
 
 function safe(value) {
     if (value === undefined || value === null || value === "") return "Nicht verfügbar";
@@ -224,11 +255,17 @@ async function collect() {
 }
 
 document.getElementById("refresh").addEventListener("click", collect);
+restoreConsentChoice();
 document.getElementById("analyticsConsent").checked = localStorage.getItem(analyticsKey) === "true";
 document.getElementById("ipConsent").checked = localStorage.getItem(ipConsentKey) === "true";
 const savedLocationConsent = localStorage.getItem("terminal_location_consent");
 if (savedLocationConsent === null) localStorage.setItem("terminal_location_consent", String(localStorage.getItem(ipConsentKey) === "true"));
 document.getElementById("locationConsent").checked = localStorage.getItem("terminal_location_consent") === "true";
+updateConsentVisibility();
+document.getElementById("manageConsent").addEventListener("click", () => {
+    document.getElementById("consent").hidden = false;
+    document.getElementById("manageConsent").hidden = true;
+});
 fetch("/api/role", { cache: "no-store" }).then(response => response.json()).then(data => {
     document.getElementById("roleBadge").textContent = data.role === "Admin" ? "Admin" : "User";
 }).catch(() => {
@@ -241,6 +278,7 @@ document.getElementById("saveConsent").addEventListener("click", async () => {
     localStorage.setItem(analyticsKey, String(analytics));
     localStorage.setItem(ipConsentKey, String(ip));
     localStorage.setItem("terminal_location_consent", String(location));
+    localStorage.setItem(consentChoiceKey, JSON.stringify({ version: 1, analytics, ip, location, savedAt: new Date().toISOString() }));
     if (!analytics) {
         try {
             const visitorId = localStorage.getItem(visitorKey);
@@ -256,6 +294,7 @@ document.getElementById("saveConsent").addEventListener("click", async () => {
         } catch {}
     }
     document.getElementById("consentStatus").textContent = analytics ? "Einwilligung gespeichert." : "Einwilligung widerrufen; gespeicherter Statistikdatensatz wird gelöscht.";
+    updateConsentVisibility();
     await collect();
 });
 document.getElementById("clear").addEventListener("click", () => {
