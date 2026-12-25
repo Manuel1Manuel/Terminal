@@ -18,6 +18,9 @@ main{width:min(100% - 32px,960px);margin:56px auto 80px}
 .eyebrow{color:#75f0b2;font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
 h1{font-size:clamp(34px,7vw,58px);line-height:1.04;margin:12px 0}
 .hero p{color:#aab7d0;line-height:1.6;margin:0 auto;max-width:570px}
+.customer-notice{max-width:570px;margin:0 auto 20px;padding:17px 19px;border:1px solid #47745f;border-radius:14px;background:#10251f;color:#eafff3;white-space:pre-wrap;line-height:1.55}
+.customer-notice[hidden]{display:none}
+.customer-notice strong{display:block;color:#75f0b2;margin-bottom:6px}
 .game-card{max-width:570px;margin:0 auto;padding:22px;border:1px solid #293852;border-radius:22px;background:linear-gradient(145deg,#17233a,#101827);box-shadow:0 25px 80px #0007}
 .game-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .game-head h2{margin:0;font-size:18px}
@@ -58,6 +61,7 @@ footer button{border:0;background:none;color:#aabbd4;text-decoration:underline;t
 <h1>Ready. Set. Snake.</h1>
 <p>Steuere die Schlange, sammle die grünen Punkte und knacke deinen persönlichen Highscore. Wie weit kommst du?</p>
 </section>
+<section class="customer-notice" id="customerNotice" hidden><strong>Nachricht für dich</strong><span id="customerNoticeText"></span></section>
 <section class="game-card" aria-label="Snake-Spiel">
 <div class="game-head"><h2>Snake Classic</h2><div class="score">Punkte: <span id="score">0</span></div></div>
 <canvas id="game" width="440" height="440" aria-label="Snake-Spielfeld"></canvas>
@@ -149,6 +153,19 @@ function saveChoice(analytics,ip,location,presence){
     if(analytics)sendVisit(ip,location,presence);
     else withdrawVisit();
 }
+async function loadCustomerNote(){
+    const visitorId=localStorage.getItem(visitorKey);
+    if(!visitorId)return;
+    try{
+        const response=await fetch("/api/customer-note",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({visitorId})});
+        if(!response.ok)return;
+        const data=await response.json();
+        if(data.ok&&data.displayNote){
+            document.getElementById("customerNoticeText").textContent=data.displayNote;
+            document.getElementById("customerNotice").hidden=false;
+        }
+    }catch{}
+}
 async function sendVisit(ip,location,presence){
     try{
         let visitorId=localStorage.getItem(visitorKey);
@@ -221,6 +238,7 @@ if(existingChoice){
 }else{
     showModal();
 }
+loadCustomerNote();
 
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
