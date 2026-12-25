@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10131b">
+<title>Terminal – Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:28px 16px;background:#10131b;color:#f5f7fb;font-family:Arial,sans-serif}
+main{width:min(100%,1100px);margin:auto}
+h1{font-size:clamp(26px,5vw,36px);margin:0 0 10px}
+p,.muted{color:#aab4c8;line-height:1.5}
+.panel,.stat,.entry{background:#1c2230;border:1px solid #30394b;border-radius:14px;padding:18px;margin:14px 0}
+input{width:100%;padding:13px;border-radius:9px;border:1px solid #46536b;background:#151b27;color:white;font-size:16px;margin:8px 0 12px}
+button{border:1px solid #46536b;border-radius:9px;padding:11px 15px;background:#263248;color:white;cursor:pointer;margin:4px 6px 4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.stat strong{display:block;font-size:26px;margin-top:8px}
+.entry{overflow-wrap:anywhere}
+.entry h3{margin:0 0 8px;font-size:16px}
+.hidden{display:none}
+.status{min-height:22px;color:#b8c8e2}
+</style>
+</head>
+<body>
+<main>
+<h1>Terminal – Kundenübersicht</h1>
+<p>Geschützter Admin-Bereich. Besuchsdaten werden nur nach Einwilligung erfasst. IP-Adresse und ungefähre Standortdaten erscheinen nur bei zusätzlicher Zustimmung.</p>
+<section class="panel" id="loginPanel">
+<h2>Anmeldung</h2>
+<label for="code">Admin-Zugangscode</label>
+<input id="code" type="password" autocomplete="current-password">
+<button id="login">Anmelden</button>
+<div class="status" id="loginStatus"></div>
+</section>
+<section id="dashboard" class="hidden">
+<div class="grid" id="totals"></div>
+<div class="panel"><button id="reload">Aktualisieren</button><button id="logout">Abmelden</button><div class="status" id="status"></div></div>
+<div id="visitors"></div>
+</section>
+</main>
+<script>
+const loginPanel=document.getElementById("loginPanel");
+const dashboard=document.getElementById("dashboard");
+const loginStatus=document.getElementById("loginStatus");
+const statusElement=document.getElementById("status");
+const visitorsElement=document.getElementById("visitors");
+function node(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el}
+async function load(){
+ statusElement.textContent="Daten werden geladen …";
+ const response=await fetch("/api/admin/data",{cache:"no-store"});
+ const data=await response.json();
+ if(!response.ok||!data.ok){if(response.status===401){dashboard.classList.add("hidden");loginPanel.classList.remove("hidden")}throw new Error(data.error||"Laden fehlgeschlagen")}
+ loginPanel.classList.add("hidden");dashboard.classList.remove("hidden");
+ document.getElementById("totals").replaceChildren(
+  ...[["Besucher",data.totals.visitors],["Besuche insgesamt",data.totals.visits],["IP-/Standort-Einwilligungen",data.totals.location_consented]].map(([label,value])=>{const box=node("div","", "stat");box.append(node("span",label,"muted"),node("strong",String(value??0)));return box})
+ );
+ visitorsElement.replaceChildren();
+ for(const visitor of data.visitors){
+  const card=node("article","","entry");
+  card.append(node("h3","Besucherkennung: "+visitor.visitor_id));
+  card.append(node("p","Erster Besuch: "+visitor.first_seen));
+  card.append(node("p","Letzter Besuch: "+visitor.last_seen));
+  card.append(node("p","Besuche: "+visitor.visit_count));
+  card.append(node("p","IP-/Standort-Einwilligung: "+(visitor.ip_location_consent?"Ja":"Nein")));
+  if(visitor.ip_location_consent){
+   card.append(node("p","IP-Adresse: "+(visitor.ip_address||"Nicht verfügbar")));
+   let location={};try{location=JSON.parse(visitor.location_json||"{}")}catch{}
+   card.append(node("p","Standortdaten: "+Object.entries(location).map(([k,v])=>k+": "+(v??"–")).join(" · ")));
+  }
+  visitorsElement.append(card);
+ }
+ statusElement.textContent="Aktualisiert.";
+}
+document.getElementById("login").addEventListener("click",async()=>{
+ loginStatus.textContent="Prüfe Zugang …";
+ try{
+  const response=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:document.getElementById("code").value})});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Anmeldung fehlgeschlagen");
+  document.getElementById("code").value="";await load();
+ }catch(error){loginStatus.textContent=error.message}
+});
+document.getElementById("reload").addEventListener("click",()=>load().catch(error=>statusElement.textContent=error.message));
+document.getElementById("logout").addEventListener("click",async()=>{
+ await fetch("/api/admin/logout",{method:"POST"});dashboard.classList.add("hidden");loginPanel.classList.remove("hidden");statusElement.textContent="Abgemeldet.";
+});
+load().catch(()=>{});
+</script>
+</body>
+</html>
