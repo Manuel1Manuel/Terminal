@@ -177,8 +177,7 @@ async function adminData(request, env) {
   if (!(await validSession(request, env.ADMIN_CODE))) return json({ ok: false, error: "Nicht angemeldet." }, 401);
   try {
     const result = await env.DB.prepare(`
-      SELECT visitor_id, first_seen, last_seen, visit_count,
-        ip_location_consent, ip_consent, location_consent, ip_address, location_json
+      SELECT visitor_id, first_seen, last_seen, visit_count
       FROM visitors
       ORDER BY last_seen DESC
       LIMIT 500
@@ -190,9 +189,7 @@ async function adminData(request, env) {
       LIMIT 10000
     `).all();
     const totals = await env.DB.prepare(`
-      SELECT COUNT(*) AS visitors, COALESCE(SUM(visit_count), 0) AS visits,
-        SUM(CASE WHEN ip_consent = 1 THEN 1 ELSE 0 END) AS ip_consented,
-        SUM(CASE WHEN location_consent = 1 THEN 1 ELSE 0 END) AS location_consented
+      SELECT COUNT(*) AS visitors, COALESCE(SUM(visit_count), 0) AS visits
       FROM visitors
     `).first();
     return json({ ok: true, totals, visitors: result.results || [], events: events.results || [] });
