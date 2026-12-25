@@ -229,9 +229,20 @@ document.getElementById("saveConsent").addEventListener("click", async () => {
     localStorage.setItem(analyticsKey, String(analytics));
     localStorage.setItem(ipConsentKey, String(ip));
     if (!analytics) {
-        try { localStorage.removeItem(visitorKey); } catch {}
+        try {
+            const visitorId = localStorage.getItem(visitorKey);
+            if (visitorId) {
+                await fetch("/api/withdraw", {
+                    method: "POST",
+                    cache: "no-store",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ visitorId })
+                });
+            }
+            localStorage.removeItem(visitorKey);
+        } catch {}
     }
-    document.getElementById("consentStatus").textContent = analytics ? "Einwilligung gespeichert." : "Einwilligung widerrufen.";
+    document.getElementById("consentStatus").textContent = analytics ? "Einwilligung gespeichert." : "Einwilligung widerrufen; gespeicherter Statistikdatensatz wird gelöscht.";
     await collect();
 });
 document.getElementById("clear").addEventListener("click", () => {
