@@ -288,7 +288,9 @@ export default {
       return collect(request, env);
     }
 
-    if (url.pathname === "/api/withdraw") return withdraw(request, env);
+    if (url.pathname === "/api/withdraw") {
+      return withdraw(request, env);
+    }
 
     if (url.pathname === "/api/presence") return presence(request, env);
 
