@@ -80,6 +80,29 @@ const loginStatus=document.getElementById("loginStatus");
 const statusElement=document.getElementById("status");
 const visitorsElement=document.getElementById("visitors");
 function node(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el}
+function formatDuration(ms){
+ const seconds=Math.max(0,Math.floor(ms/1000));
+ const hours=Math.floor(seconds/3600);
+ const minutes=Math.floor((seconds%3600)/60);
+ const rest=seconds%60;
+ return hours>0?hours+" h "+minutes+" min":minutes>0?minutes+" min "+rest+" s":rest+" s";
+}
+function activeDuration(events){
+ const sorted=events.slice().sort((a,b)=>new Date(a.changed_at)-new Date(b.changed_at));
+ let total=0,start=null;
+ for(const event of sorted){
+  const time=new Date(event.changed_at).getTime();
+  if(!Number.isFinite(time))continue;
+  if(Number(event.status)===1){
+   if(start===null)start=time;
+  }else if(start!==null){
+   total+=Math.max(0,time-start);
+   start=null;
+  }
+ }
+ if(start!==null)total+=Math.max(0,Math.min(Date.now(),start+45000)-start);
+ return total;
+}
 function drawTimeline(canvas,events,hours){
  const width=1000,height=230,left=76,right=24,top=24,bottom=48;
  canvas.width=width;canvas.height=height;
@@ -152,8 +175,9 @@ async function load(){
     for(const [label,value] of locationFields)if(value!==null&&value!==undefined&&value!=="")meta.append(node("p",label+": "+value));
    }catch{meta.append(node("p","Standortdaten konnten nicht gelesen werden."))}
   }else meta.append(node("p","Standort: nicht freigegeben"));
-  card.append(meta);
   const events=(data.presenceEvents||[]).filter(e=>e.visitor_id===visitor.visitor_id);
+  meta.append(node("p","Erfasste aktive Zeit: "+formatDuration(activeDuration(events))));
+  card.append(meta);
   const latest=events.slice().sort((a,b)=>new Date(b.changed_at)-new Date(a.changed_at))[0];
   const active=Boolean(latest&&Number(latest.status)===1&&Date.now()-new Date(latest.changed_at).getTime()<45000);
   const timelineHead=node("div","","timeline-head");
