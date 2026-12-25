@@ -1,385 +1,200 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#090d18">
-<title>Pixel Arcade – Snake</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>App geöffnet</title>
 <style>
-*{box-sizing:border-box}
-:root{color-scheme:dark}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1b2b48 0,#0b1020 48%,#070a12 100%);color:#f4f7ff;font-family:Inter,Arial,sans-serif}
-button{font:inherit;cursor:pointer}
-.topbar{height:72px;border-bottom:1px solid #27334b;background:#0b1120cc;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1050px)/2));position:sticky;top:0;z-index:5;backdrop-filter:blur(14px)}
-.brand{font-size:19px;font-weight:900;letter-spacing:2px}.brand span{color:#75f0b2}
-.nav{color:#9eacc6;font-size:13px}
-main{width:min(100% - 32px,960px);margin:56px auto 80px}
-.hero{text-align:center;margin-bottom:32px}
-.eyebrow{color:#75f0b2;font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
-h1{font-size:clamp(34px,7vw,58px);line-height:1.04;margin:12px 0}
-.hero p{color:#aab7d0;line-height:1.6;margin:0 auto;max-width:570px}
-.customer-notice{max-width:570px;margin:0 auto 20px;padding:17px 19px;border:1px solid #47745f;border-radius:14px;background:#10251f;color:#eafff3;white-space:pre-wrap;line-height:1.55}
-.customer-notice[hidden]{display:none}
-.customer-notice strong{display:block;color:#75f0b2;margin-bottom:6px}
-.game-card{max-width:570px;margin:0 auto;padding:22px;border:1px solid #293852;border-radius:22px;background:linear-gradient(145deg,#17233a,#101827);box-shadow:0 25px 80px #0007}
-.game-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.game-head h2{margin:0;font-size:18px}
-.score{border:1px solid #36516a;background:#0c1826;padding:8px 13px;border-radius:999px;color:#75f0b2;font-weight:800;font-variant-numeric:tabular-nums}
-canvas{display:block;width:min(100%,440px);aspect-ratio:1;margin:0 auto;background:#08121b;border:1px solid #294353;border-radius:12px;image-rendering:pixelated}
-.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
-.controls button,.cookie-button{border:1px solid #3a4b67;border-radius:11px;padding:11px 16px;color:#f5f7ff;background:#263650;font-weight:700}
-.controls button.primary,.cookie-button.primary{background:#75f0b2;border-color:#75f0b2;color:#07130e}
-.controls button:hover,.cookie-button:hover{filter:brightness(1.12)}
-.hint{text-align:center;color:#8f9db6;font-size:12px;line-height:1.6;margin:15px 0 0}
-footer{width:min(100% - 32px,960px);margin:0 auto 30px;padding:18px 0;border-top:1px solid #253149;color:#8290a9;font-size:12px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
-footer button{border:0;background:none;color:#aabbd4;text-decoration:underline;text-underline-offset:3px}
-.modal-backdrop[hidden]{display:none}
-.modal-backdrop{position:fixed;inset:0;z-index:20;background:#02050bd9;display:grid;place-items:center;padding:18px;backdrop-filter:blur(8px)}
-.modal{width:min(100%,560px);max-height:min(90vh,780px);overflow:auto;background:#111a2b;border:1px solid #34445f;border-radius:20px;box-shadow:0 30px 100px #000b;padding:25px}
-.modal h2{font-size:23px;margin:0 0 10px}
-.modal p{color:#b3bfd3;font-size:14px;line-height:1.6;margin:0 0 16px}
-.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
-.modal-actions .wide{grid-column:1/-1}
-.cookie-button{min-height:44px}
-.cookie-button.secondary{background:#202d43}
-.cookie-button.outline{background:transparent}
-.settings{border-top:1px solid #2d3b53;margin-top:18px;padding-top:16px}
-.settings[hidden]{display:none}
-.choice{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid #26344a;color:#f0f4fc;font-size:14px;line-height:1.45}
-.choice input{width:18px;height:18px;margin:2px 0 0;accent-color:#75f0b2;flex:0 0 auto}
-.choice small{display:block;color:#94a3bd;font-size:12px;margin-top:4px}
-.choice input:disabled{opacity:.5}
-.modal-note{font-size:11px!important;color:#8291aa!important;margin:15px 0 0!important}
-@media(max-width:520px){main{margin-top:38px}.game-card{padding:15px}.modal{padding:20px}.modal-actions{grid-template-columns:1fr}.modal-actions .wide{grid-column:auto}.topbar{height:62px}}
+:root{box-sizing:border-box;color-scheme:dark}*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#000;overflow-x:hidden}
+body{color:#c8c8c8;font:13px/1.5 "Courier New",monospace}
+button{font:inherit;cursor:pointer;background:#000;color:#c8c8c8;border:1px solid #555;padding:8px 16px;transition:.15s}
+button:hover{background:#111;border-color:#888;color:#fff}
+#stop{position:fixed;right:10px;bottom:10px;z-index:30;opacity:.7}
+#permbar{position:fixed;top:0;left:0;right:0;z-index:25;display:flex;flex-direction:column;align-items:center;padding:14px 12px 0;gap:8px;pointer-events:none}
+#permcard{pointer-events:auto;width:330px;max-width:92vw;background:#1c1c1e;border-radius:30px;padding:24px 20px 18px;box-shadow:0 0 0 .5px #ffffff24,0 14px 50px #000f,0 4px 18px #000c;display:flex;flex-direction:column;gap:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:transform .28s,opacity .28s}
+#permcard.hidden{transform:translateY(-160%) scale(.96);opacity:0}
+#permcard .popup-text{font-size:16px;line-height:1.4;font-weight:600;color:white;padding:0 4px}
+#permcard .popup-buttons{display:flex;gap:12px;width:100%}
+#permcard .btn{flex:1;height:46px;border-radius:23px;border:0;background:#363636;color:white;font-size:16px;font-weight:600;margin:0}
+#permcard .btn:active,#permcard .btn.tap{background:#484848}
+#permstatus{pointer-events:none;display:none;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#142d1c;border:1px solid #3ca06499;color:#9be3b4;font:600 12px -apple-system,system-ui,sans-serif}
+#permstatus.show{display:inline-flex}#permstatus .dot{width:8px;height:8px;border-radius:50%;background:#3f6;animation:pulse 1.2s infinite}
+#cursor{position:fixed;z-index:40;width:26px;height:26px;left:0;top:0;pointer-events:none;transition:left .6s,top .6s;filter:drop-shadow(0 2px 4px #000a)}
+#cursor svg{width:100%;height:100%;display:block}
+#cursor.clicking{animation:cursorClick .18s ease-out}
+@keyframes cursorClick{50%{transform:scale(.85)}}@keyframes pulse{50%{opacity:.3}}@keyframes blink{50%{opacity:0}}
+#intro{position:fixed;inset:0;display:grid;place-content:center;padding:16px;background:#000;z-index:10;overflow:hidden}
+#boot{width:min(1180px,97vw);height:min(82vh,760px);border:1px solid #2a5a3a;background:#000;padding:18px 24px;font-size:14px;position:relative;display:flex;flex-direction:column}
+#boot .bar{display:flex;gap:6px;margin-bottom:12px;flex:0 0 auto}
+#boot .bar i{width:10px;height:10px;border-radius:50%;background:#333;display:inline-block}
+#boot .bar i:nth-child(1){background:#e06060}#boot .bar i:nth-child(2){background:#e0c060}#boot .bar i:nth-child(3){background:#60c060}
+#bootlog{white-space:pre-wrap;color:#bdbdbd;font-size:12.5px;line-height:1.6;flex:1;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start}
+#bootlog .ok{color:#3f6}#bootlog .warn{color:#ff0}#bootlog .err{color:#f55}#bootlog .crit{color:#ff2b2b;font-weight:bold}#bootlog .dim{color:#7a7a7a}#bootlog .path{color:#0ff;word-break:break-all}#bootlog .victim{color:#f88}#bootlog .recv{color:#fff;font-weight:bold}
+#bootcursor{display:inline-block;width:8px;height:14px;background:#3f6;vertical-align:-2px;animation:blink 1s steps(2) infinite;flex:0 0 auto}
+#bootbar{flex:0 0 auto;margin-top:10px;border-top:1px solid #2a5a3a;padding-top:10px;font-size:11.5px;color:#9a9a9a;display:none}
+#bootbar .row{display:flex;justify-content:space-between;margin-bottom:6px}
+#bootbar .track{height:8px;background:#031;border:1px solid #0f3;overflow:hidden}
+#bootbar .track i{display:block;height:100%;background:#3f6;width:0%}
+#introMsg{margin-top:22px;color:#e8e8e8;font-size:16px;text-align:center;white-space:pre-wrap;line-height:1.7;min-height:170px}
+#introMsg .sig{margin-top:12px;color:#3f6;font-size:15px}
+#grid{position:relative;min-height:100vh;display:grid;grid-template-columns:1fr 2fr 1fr;grid-template-rows:1fr 1fr 1fr 1fr;gap:10px;padding:150px 10px 10px;z-index:2}
+.box{border:1px solid #2a5a3a;background:#050505;padding:10px;overflow:hidden;min-height:0;white-space:pre-wrap;display:flex;flex-direction:column;justify-content:flex-end;position:relative;box-shadow:0 0 8px #3f622 inset}
+.box b{margin-bottom:auto;color:#3f6;letter-spacing:.6px;font-size:10.5px;font-weight:normal;text-transform:uppercase}
+.box:after{content:"";position:absolute;inset:0;pointer-events:none;border-top:1px solid #143;border-bottom:1px solid #143}
+#mid{grid-row:span 4;grid-column:2;border-color:#5a2a2a;justify-content:flex-start;align-items:stretch;text-align:left;background:#050505;padding:16px 20px;overflow:hidden;box-shadow:0 0 20px #f003 inset}
+#mid .hdr{font-size:11px;color:#f66;letter-spacing:1.2px;border-bottom:1px solid #3a2222;padding-bottom:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+#mid .hdr .dot{width:7px;height:7px;border-radius:50%;background:#f33;display:inline-block;margin-right:6px;animation:pulse 1.4s infinite}
+#mid .big{color:#f33;font-size:clamp(16px,2.2vw,30px);font-weight:bold;letter-spacing:.5px;line-height:1.2;margin:0 0 6px;white-space:normal;overflow-wrap:break-word;text-shadow:0 0 12px #f005}
+#mid .big small{display:block;font-size:clamp(12px,1.4vw,16px);color:#e8e8e8;font-weight:normal;letter-spacing:.3px;margin-top:6px;line-height:1.5;text-shadow:none}
+#mid .big small b{color:#fff}
+#mid .sub{color:#c88;font-size:11px;letter-spacing:2px;margin-bottom:14px}
+#mid .section{font-size:10px;color:#8c8c8c;letter-spacing:1.5px;border-top:1px solid #2a2a2a;margin-top:12px;padding-top:8px}
+#mid .victims{list-style:none;margin:8px 0 0;padding:0;font-size:12px;line-height:1.5}
+#mid .victims li{display:grid;grid-template-columns:1fr auto;gap:10px;border-left:2px solid #f33;padding:4px 10px;margin-bottom:3px;background:#120808}
+#mid .victims .name{color:#fff;font-size:12px}#mid .victims .meta{color:#c88;font-size:10px}#mid .victims .st{color:#f66;font-size:10px;text-align:right;align-self:center}
+#mid .recv{margin-top:12px;border:1px solid #f33;background:#120808;padding:12px 14px;box-shadow:0 0 16px #f003}
+#mid .recv .label{font-size:10px;color:#f66;letter-spacing:2px}
+#mid .recv .name{color:#fff;font-size:clamp(20px,2.8vw,38px);font-weight:bold;letter-spacing:1px;line-height:1.1;margin-top:4px}
+#mid .recv .note{font-size:10.5px;color:#c88;margin-top:5px}
+#live{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:4px 10px;border:1px solid #5a2a2a;background:#0a0000;color:#f66;font-size:11px;letter-spacing:1px}
+#live .dot{width:7px;height:7px;border-radius:50%;background:#f33;animation:pulse 1.4s infinite}
+#coreBox{grid-column:3;grid-row:1 / span 2}#coreBox .threads{font-size:10px;line-height:1.4;color:#3f6;overflow:hidden}
+#proxyBox{grid-column:1;grid-row:2 / span 2}#proxyBox .hop{font-size:10.5px;color:#9f9}#proxyBox .hop.active{color:#ff0}
+#spectrumBox{grid-column:1 / span 3;grid-row:4}#spectrumBox .flow{font-size:10px;line-height:1.45;color:#9f9;overflow:hidden}
+#sysBox{grid-column:1;grid-row:1}#sysBox span{color:#9f9}
+#logBox{grid-column:1;grid-row:3}#logBox span{color:#8c8;font-size:10.5px;line-height:1.5}
+#devBox{grid-column:3;grid-row:3 / span 2}#devBox .dev{font-size:10.5px;color:#9f9;line-height:1.6}
+.pop{position:fixed;width:min(280px,72vw);border:1px solid #f33;background:#120000;color:#eee;z-index:8;box-shadow:0 4px 16px #000,0 0 14px #f004;animation:popIn .16s ease-out}
+@keyframes popIn{from{opacity:0}to{opacity:1}}
+.pop .hdr{background:#f33;padding:3px 8px;font-weight:bold;color:#000;display:flex;justify-content:space-between;font-size:10px}
+.pop .body{padding:8px 10px;font-size:11px}.pop .bar{height:3px;background:#300;margin-top:6px;overflow:hidden}.pop .bar i{display:block;height:100%;background:#f33;animation:fill 2.4s linear forwards}
+@keyframes fill{from{width:0}to{width:100%}}.pop .src{opacity:.55;font-size:9px;margin-top:5px}
+#ticker{position:fixed;top:0;left:0;right:0;z-index:11;background:#000;border-bottom:1px solid #2a5a3a;padding:4px 8px;font-size:10.5px;color:#9f9;white-space:nowrap;overflow:hidden;display:none}
+#ticker span{display:inline-block;padding-left:100%;animation:tk 20s linear infinite}@keyframes tk{to{transform:translateX(-100%)}}
+#crt{position:fixed;inset:0;pointer-events:none;z-index:9;background:radial-gradient(ellipse at center,#0000 60%,#000c 100%)}
+#disclosure{position:fixed;left:10px;bottom:10px;z-index:15;max-width:min(620px,calc(100vw - 120px));padding:7px 10px;border:1px solid #365b42;background:#031009e8;color:#a8e8bb;font:11px/1.4 Arial,sans-serif}
+#role{position:fixed;right:10px;top:10px;z-index:16;padding:5px 10px;border:1px solid #345;background:#101820;color:#9f9;font:11px Arial,sans-serif;border-radius:20px}
+#privacy{position:fixed;left:10px;top:10px;z-index:17;background:#101820;color:#ddd;border:1px solid #456;border-radius:6px;padding:6px 10px;font:11px Arial,sans-serif}
+#consent[hidden]{display:none}
+#consent{position:fixed;inset:0;z-index:100;background:#000e;display:grid;place-items:center;padding:18px;font-family:Arial,sans-serif}
+#consent .card{width:min(560px,100%);max-height:92vh;overflow:auto;background:#171c22;border:1px solid #59636f;border-radius:18px;padding:23px;box-shadow:0 20px 80px #000}
+#consent h1{font-size:22px;margin:0 0 12px;color:white}
+#consent p{font-size:14px;line-height:1.55;color:#d0d5dc}
+#consent .buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
+#consent button{border-radius:9px;padding:12px;font-weight:700}
+#consent .primary{grid-column:1/-1;background:#c9f6d6;color:#07130c;border-color:#c9f6d6}
+#consent .secondary{background:#303943;color:white}
+#consent .settings{border-top:1px solid #3a4652;margin-top:16px;padding-top:12px}
+#consent .settings[hidden]{display:none}
+#consent label{display:flex;gap:10px;padding:10px 0;color:#fff;font-size:14px}
+#consent label small{display:block;color:#aeb8c3;font-size:12px;line-height:1.45;margin-top:4px}
+#consent input{margin-top:3px;accent-color:#a6e9bd}
+#consent .minor{font-size:11px;color:#aab4bf}
+@media(max-width:899px){#grid{grid-template-columns:1fr 1fr;grid-template-rows:auto;padding:145px 12px 12px;height:auto;min-height:100vh;overflow:auto}#mid{grid-column:1/3;grid-row:1}#coreBox{grid-column:1;grid-row:2;height:160px}#proxyBox{grid-column:2;grid-row:2;height:160px}#sysBox{grid-column:1;grid-row:3;height:120px}#logBox{grid-column:2;grid-row:3;height:120px}#devBox{grid-column:1/3;grid-row:4;height:160px}#spectrumBox{grid-column:1/3;grid-row:5}#boot{width:96vw;height:min(88vh,700px);padding:14px 16px}#bootlog{font-size:11.5px}}
+@media(max-width:599px){#grid{padding:145px 12px 12px}#boot{padding:12px 14px;font-size:12px}#bootlog{font-size:11px}#mid{padding:14px}#disclosure{max-width:calc(100vw - 20px);bottom:48px}#consent .buttons{grid-template-columns:1fr}#consent .primary{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="topbar"><div class="brand">PIXEL<span>ARCADE</span></div><div class="nav">MINI GAMES · PLAY FREE</div></div>
-<main>
-<section class="hero">
-<div class="eyebrow">Kleines Spiel für zwischendurch</div>
-<h1>Ready. Set. Snake.</h1>
-<p>Steuere die Schlange, sammle die grünen Punkte und knacke deinen persönlichen Highscore. Wie weit kommst du?</p>
-</section>
-<section class="customer-notice" id="customerNotice" hidden><strong>Nachricht für dich</strong><span id="customerNoticeText"></span></section>
-<section class="game-card" aria-label="Snake-Spiel">
-<div class="game-head"><h2>Snake Classic</h2><div class="score">Punkte: <span id="score">0</span></div></div>
-<canvas id="game" width="440" height="440" aria-label="Snake-Spielfeld"></canvas>
-<div class="controls"><button class="primary" id="start">Spiel starten</button><button id="restart">Neu starten</button><button id="pause">Pause</button></div>
-<p class="hint">Steuerung: Pfeiltasten oder WASD · Leertaste = Pause</p>
-</section>
-</main>
-<footer><span>© 2026 Pixel Arcade · Eine kleine Demo-Website</span><button id="openPrivacy">Datenschutzeinstellungen</button></footer>
-<div class="modal-backdrop" id="consentModal" hidden>
-<section class="modal" role="dialog" aria-modal="true" aria-labelledby="cookieTitle">
-<h2 id="cookieTitle">Deine Privatsphäre ist wichtig</h2>
-<p>Wir verwenden optionale Technologien, um Besuche zu zählen und die Website zu verbessern. Du entscheidest, welche Daten dafür gespeichert werden. Deine Auswahl wird in diesem Browser gemerkt und kann jederzeit geändert werden.</p>
-<div class="modal-actions" id="mainActions">
-<button class="cookie-button primary wide" id="acceptAll">Alle akzeptieren</button>
-<button class="cookie-button secondary" id="rejectAll">Alle ablehnen</button>
-<button class="cookie-button outline" id="showSettings">Einstellungen</button>
+<div id="ticker"><span id="tk">SIMULATION · ALLE ANGEZEIGTEN VORGÄNGE SIND FIKTIV · KEINE DATENÜBERTRAGUNG</span></div>
+<div id="crt"></div>
+<button id="privacy">Datenschutz</button>
+<div id="role">Rolle wird geladen …</div>
+<div id="permbar"><div id="permcard" class="hidden"><div class="popup-text" id="permTitle">SIMULATION: Mikrofonzugriff</div><div class="popup-buttons"><button class="btn" id="btnDeny">Abbrechen</button><button class="btn" id="btnAllow">Simuliert erlauben</button></div></div><div id="permstatus"><span class="dot"></span><span id="permstatusTxt">Simulierte Berechtigung</span></div></div>
+<div id="cursor"><svg viewBox="0 0 24 24" fill="none"><path d="M4 2l14 9-6 1 3.5 8-3 1.3L9 13l-5 5z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg></div>
+<div id="grid">
+<div class="box" id="sysBox"><b>Systemstatus · Simulation</b><span id="sysOut"></span></div>
+<div class="box" id="mid">
+<div class="hdr"><span><span class="dot"></span>SIMULIERTES NETZWERK · DEMO</span><span id="midTime">--:--:--</span></div>
+<div class="big">Dein Gerät wurde angeblich erfasst.
+<small>Diese Anzeige ist Teil einer <b>reinen Simulation</b>. Es werden keine Dateien, Passwörter, Fotos, Kontakte, Mikrofon- oder Kameradaten ausgelesen oder übertragen.</small></div>
+<div class="sub">LOKALE DEMO-ANIMATION · KEIN ECHTER ANGRIFF</div>
+<div class="section">FIKTIVE DEMO-GERÄTE</div><ul class="victims" id="victims"></ul>
+<div class="recv"><div class="label">SIMULIERTER DEMO-EMPFÄNGER</div><div class="name">DEMO SYSTEM</div><div class="note">Nur Textanimation · keine Verbindung zu fremden Geräten</div></div>
+<div id="live"><span class="dot"></span>SIMULATION <span id="midRate">0 KB/s · fiktiv</span></div>
 </div>
+<div class="box" id="coreBox"><b>Rechenkern · Animation</b><div class="threads" id="threads"></div></div>
+<div class="box" id="proxyBox"><b>Fiktive Proxy-Kette</b><div id="proxies"></div></div>
+<div class="box" id="logBox"><b>Simulierter Log</b><span id="logOut"></span></div>
+<div class="box" id="devBox"><b>Demo-Gerätescan</b><div class="dev" id="devOut"></div></div>
+<div class="box" id="spectrumBox"><b>Fiktive Live-Übertragung</b><div class="flow" id="flowOut"></div></div>
+</div>
+<div id="disclosure">Sicherheitsdemo: Alle angezeigten Scans, IPs, Berechtigungen und Übertragungen sind erfunden. Es werden keine Gerätefunktionen aufgerufen und keine Dateien übertragen.</div>
+<div id="intro"><div id="boot"><div class="bar"><i></i><i></i><i></i></div><div id="bootlog"></div><span id="bootcursor"></span><div id="bootbar"><div class="row"><span id="bbLeft">Simulation startet</span><span id="bbRight">0 %</span></div><div class="track"><i id="bbFill"></i></div></div></div><div id="introMsg"></div><div style="text-align:center"><button id="again" hidden>Nochmal starten</button></div></div>
+<button id="stop" hidden>Simulation beenden</button>
+<div id="consent" hidden><section class="card" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+<h1 id="consentTitle">Bevor die Simulation startet</h1>
+<p>Dies ist eine inszenierte Fake-Hack-Demo zu Lern- und Unterhaltungszwecken. Alle dargestellten Geräte, Personen, IP-Adressen, Zugriffe und Datenübertragungen sind erfunden. Die Seite greift nicht auf Kamera, Mikrofon, Dateien, Fotos, Kontakte, Passwörter oder den Bildschirm zu. Es werden durch die Simulation keine solchen Daten erhoben oder übertragen.</p>
+<p>Du kannst die Simulation ansehen, ohne der optionalen Besuchsstatistik zuzustimmen. Cloudflare verarbeitet technisch notwendige Verbindungsdaten, darunter deine IP-Adresse, um die Website auszuliefern. Zusätzliche Speicherung durch Terminal erfolgt nur bei deiner gesonderten Auswahl.</p>
+<div class="buttons" id="consentActions"><button class="primary" id="startDemo">Simulation ansehen</button><button class="secondary" id="rejectStats">Ohne Statistik fortfahren</button><button class="secondary" id="openSettings">Datenschutzeinstellungen</button></div>
 <div class="settings" id="settings" hidden>
-<label class="choice"><input type="checkbox" checked disabled><span><strong>Notwendige Speicherung</strong><small>Merkt sich deine Datenschutzauswahl, damit wir dich nicht bei jedem Besuch erneut fragen.</small></span></label>
-<label class="choice"><input type="checkbox" id="analyticsChoice"><span><strong>Besuchsstatistik</strong><small>Speichert eine zufällige Browserkennung sowie Zeitpunkt und Häufigkeit deiner Besuche.</small></span></label>
-<label class="choice"><input type="checkbox" id="ipChoice" disabled><span><strong>IP-Adresse</strong><small>Erlaubt zusätzlich die Speicherung deiner IP-Adresse im Statistiksystem.</small></span></label>
-<label class="choice"><input type="checkbox" id="locationChoice" disabled><span><strong>Ungefährer Standort</strong><small>Erlaubt zusätzlich die Speicherung ungefährer Standortdaten, die Cloudflare aus der IP-Adresse ableitet.</small></span></label>
-<label class="choice"><input type="checkbox" id="presenceChoice"><span><strong>Aktivitätsverlauf (High/Low)</strong><small>Speichert Zeitpunkte, zu denen diese Website im Browser aktiv oder inaktiv ist. Beim Schließen kann die Erkennung verzögert sein.</small></span></label>
-<div class="modal-actions"><button class="cookie-button primary wide" id="saveSettings">Auswahl speichern</button><button class="cookie-button secondary wide" id="backChoices">Zurück</button></div>
-</div>
-<p class="modal-note">Cloudflare verarbeitet deine IP-Adresse technisch bereits, wenn dein Browser eine Verbindung zu dieser Website herstellt. Die Auswahl hier steuert, ob die Terminal-Statistik zusätzliche Daten in ihrer Datenbank speichert. Eine Zustimmung ist freiwillig.</p>
-</section>
-</div>
+<label><input type="checkbox" id="analytics"><span>Besuchsstatistik<small>Zufällige Browserkennung sowie Zeitpunkte und Häufigkeit der Besuche. Freiwillig.</small></span></label>
+<label><input type="checkbox" id="ip" disabled><span>IP-Adresse speichern<small>Zusätzliche Speicherung der Verbindungs-IP in der Terminal-Datenbank. Nur mit Besuchsstatistik.</small></span></label>
+<label><input type="checkbox" id="location" disabled><span>Ungefähren Standort speichern<small>Cloudflare-Standortdaten wie Land oder Stadt, soweit verfügbar. Nur mit Besuchsstatistik.</small></span></label>
+<label><input type="checkbox" id="presence"><span>Aktivitätsdauer messen<small>Speichert Aktivitätswechsel und regelmäßige Lebenszeichen, um die ungefähre aktive Nutzungsdauer zu berechnen. Nur mit Besuchsstatistik.</small></span></label>
+<div class="buttons"><button class="primary" id="saveSettings">Auswahl speichern und Simulation ansehen</button><button class="secondary" id="back">Zurück</button></div></div>
+<p class="minor">Die Statistik-Einwilligung ist freiwillig und kann jederzeit über „Datenschutz“ widerrufen werden. Beim Ablehnen werden vorhandene Statistikdaten für diese Browserkennung gelöscht. Einwilligungswahl für die Demo und Statistik sind voneinander getrennt.</p>
+</section></div>
 <script>
-const analyticsKey="terminal_analytics_consent";
-const ipKey="terminal_ip_location_consent";
-const locationKey="terminal_location_consent";
-const visitorKey="terminal_visitor_id";
-const consentKey="terminal_consent_choice_v3";
-const presenceKey="terminal_presence_consent";
-let presenceTimer=null;
-const modal=document.getElementById("consentModal");
-const settings=document.getElementById("settings");
-const analyticsChoice=document.getElementById("analyticsChoice");
-const ipChoice=document.getElementById("ipChoice");
-const locationChoice=document.getElementById("locationChoice");
-const presenceChoice=document.getElementById("presenceChoice");
-
-function readChoice(){
-    try{
-        const saved=JSON.parse(localStorage.getItem(consentKey)||"null");
-        if(saved&&saved.version===3)return saved;
-    }catch{}
-    return null;
-}
-function syncChoices(){
-    analyticsChoice.checked=localStorage.getItem(analyticsKey)==="true";
-    ipChoice.checked=localStorage.getItem(ipKey)==="true";
-    locationChoice.checked=localStorage.getItem(locationKey)==="true";
-    presenceChoice.checked=localStorage.getItem(presenceKey)==="true";
-    updateOptionalChoices();
-}
-function updateOptionalChoices(){
-    ipChoice.disabled=!analyticsChoice.checked;
-    locationChoice.disabled=!analyticsChoice.checked;
-    if(!analyticsChoice.checked){
-        ipChoice.checked=false;
-        locationChoice.checked=false;
-    }
-}
-function showModal(){
-    syncChoices();
-    settings.hidden=true;
-    document.getElementById("mainActions").hidden=false;
-    modal.hidden=false;
-}
-function saveChoice(analytics,ip,location,presence){
-    analytics=Boolean(analytics);
-    ip=analytics&&Boolean(ip);
-    location=analytics&&Boolean(location);
-    localStorage.setItem(analyticsKey,String(analytics));
-    localStorage.setItem(ipKey,String(ip));
-    localStorage.setItem(locationKey,String(location));
-    localStorage.setItem(presenceKey,String(analytics&&Boolean(presence)));
-    localStorage.setItem(consentKey,JSON.stringify({
-        version:3,
-        analytics,
-        ip,
-        location,
-        presence:analytics&&Boolean(presence),
-        savedAt:new Date().toISOString()
-    }));
-    modal.hidden=true;
-    if(analytics)sendVisit(ip,location,presence);
-    else withdrawVisit();
-}
-async function loadCustomerNote(){
-    const visitorId=localStorage.getItem(visitorKey);
-    if(!visitorId)return;
-    try{
-        const response=await fetch("/api/customer-note",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({visitorId})});
-        if(!response.ok)return;
-        const data=await response.json();
-        if(data.ok&&data.displayNote){
-            document.getElementById("customerNoticeText").textContent=data.displayNote;
-            document.getElementById("customerNotice").hidden=false;
-        }
-    }catch{}
-}
-async function sendVisit(ip,location,presence){
-    try{
-        let visitorId=localStorage.getItem(visitorKey);
-        if(!visitorId){
-            visitorId=crypto.randomUUID();
-            localStorage.setItem(visitorKey,visitorId);
-        }
-        await fetch("/api/collect",{
-            method:"POST",
-            cache:"no-store",
-            headers:{"Content-Type":"application/json","Accept":"application/json"},
-            body:JSON.stringify({visitorId,analyticsConsent:true,ipConsent:ip,locationConsent:location})
-        });
-        if(presence)startPresence(visitorId);
-        else{clearInterval(presenceTimer);presenceTimer=null;await fetch("/api/presence/withdraw",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId})});}
-    }catch{}
-}
-async function sendPresence(visitorId,active){
-    if(!visitorId)return;
-    try{await fetch("/api/presence",{method:"POST",keepalive:!active,cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId,active,presenceConsent:true})})}catch{}
-}
-function startPresence(visitorId){
-    clearInterval(presenceTimer);
-    if(!document.hidden)sendPresence(visitorId,true);
-    presenceTimer=setInterval(()=>{if(!document.hidden)sendPresence(visitorId,true)},20000);
-}
-document.addEventListener("visibilitychange",()=>{
-    if(localStorage.getItem(presenceKey)!=="true")return;
-    const id=localStorage.getItem(visitorKey);
-    if(id)sendPresence(id,!document.hidden);
-});
-window.addEventListener("pagehide",()=>{
-    if(localStorage.getItem(presenceKey)==="true")sendPresence(localStorage.getItem(visitorKey),false);
-});
-async function withdrawVisit(){
-    try{
-        const visitorId=localStorage.getItem(visitorKey);
-        if(visitorId){
-            await fetch("/api/withdraw",{
-                method:"POST",
-                cache:"no-store",
-                headers:{"Content-Type":"application/json"},
-                body:JSON.stringify({visitorId})
-            });
-        }
-        localStorage.removeItem(visitorKey);
-    }catch{}
-}
-document.getElementById("acceptAll").addEventListener("click",()=>saveChoice(true,true,true,true));
-document.getElementById("rejectAll").addEventListener("click",()=>saveChoice(false,false,false,false));
-document.getElementById("showSettings").addEventListener("click",()=>{
-    syncChoices();
-    settings.hidden=false;
-    document.getElementById("mainActions").hidden=true;
-});
-document.getElementById("backChoices").addEventListener("click",()=>{
-    settings.hidden=true;
-    document.getElementById("mainActions").hidden=false;
-});
-analyticsChoice.addEventListener("change",updateOptionalChoices);
-document.getElementById("saveSettings").addEventListener("click",()=>saveChoice(analyticsChoice.checked,ipChoice.checked,locationChoice.checked,presenceChoice.checked));
-document.getElementById("openPrivacy").addEventListener("click",showModal);
-const existingChoice=readChoice();
-if(existingChoice){
-    localStorage.setItem(analyticsKey,String(Boolean(existingChoice.analytics)));
-    localStorage.setItem(ipKey,String(Boolean(existingChoice.analytics&&existingChoice.ip)));
-    localStorage.setItem(locationKey,String(Boolean(existingChoice.analytics&&existingChoice.location)));
-    localStorage.setItem(presenceKey,String(Boolean(existingChoice.analytics&&existingChoice.presence)));
-    if(existingChoice.analytics)sendVisit(Boolean(existingChoice.ip),Boolean(existingChoice.location),Boolean(existingChoice.presence));
-}else{
-    showModal();
-}
-loadCustomerNote();
-
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-const scoreElement=document.getElementById("score");
-const startButton=document.getElementById("start");
-const pauseButton=document.getElementById("pause");
-const size=22;
-const cells=20;
-let snake=[];
-let direction={x:1,y:0};
-let nextDirection={x:1,y:0};
-let food={x:12,y:10};
-let score=0;
-let timer=null;
-let running=false;
-let ended=false;
-function randomFood(){
-    let point;
-    do{
-        point={x:Math.floor(Math.random()*cells),y:Math.floor(Math.random()*cells)};
-    }while(snake.some(part=>part.x===point.x&&part.y===point.y));
-    return point;
-}
-function resetGame(){
-    clearInterval(timer);
-    snake=[{x:8,y:10},{x:7,y:10},{x:6,y:10}];
-    direction={x:1,y:0};
-    nextDirection={x:1,y:0};
-    score=0;
-    running=false;
-    ended=false;
-    food=randomFood();
-    scoreElement.textContent=score;
-    startButton.textContent="Spiel starten";
-    pauseButton.textContent="Pause";
-    draw();
-}
-function draw(){
-    const unit=canvas.width/cells;
-    ctx.fillStyle="#08121b";
-    ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.strokeStyle="#112331";
-    ctx.lineWidth=1;
-    for(let i=1;i<cells;i++){
-        ctx.beginPath();ctx.moveTo(i*unit,0);ctx.lineTo(i*unit,canvas.height);ctx.stroke();
-        ctx.beginPath();ctx.moveTo(0,i*unit);ctx.lineTo(canvas.width,i*unit);ctx.stroke();
-    }
-    ctx.fillStyle="#ffcb70";
-    ctx.beginPath();
-    ctx.arc((food.x+.5)*unit,(food.y+.5)*unit,unit*.34,0,Math.PI*2);
-    ctx.fill();
-    snake.forEach((part,index)=>{
-        ctx.fillStyle=index===0?"#a0ffd0":"#50ce91";
-        ctx.fillRect(part.x*unit+2,part.y*unit+2,unit-4,unit-4);
-    });
-    if(!running){
-        ctx.fillStyle="#06101dcc";
-        ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.fillStyle="#f2f7ff";
-        ctx.textAlign="center";
-        ctx.font="bold 23px Arial";
-        ctx.fillText(ended?"Game Over":"Bereit?",canvas.width/2,canvas.height/2-5);
-        ctx.font="14px Arial";
-        ctx.fillStyle="#b7c8d8";
-        ctx.fillText(ended?"Neu starten und nochmal versuchen":"Spiel starten drücken",canvas.width/2,canvas.height/2+24);
-    }
-}
-function step(){
-    direction=nextDirection;
-    const head={x:snake[0].x+direction.x,y:snake[0].y+direction.y};
-    const ate=head.x===food.x&&head.y===food.y;
-    const body=ate?snake:snake.slice(0,-1);
-    if(head.x<0||head.y<0||head.x>=cells||head.y>=cells||body.some(part=>part.x===head.x&&part.y===head.y)){
-        endGame();
-        return;
-    }
-    snake.unshift(head);
-    if(ate){
-        score+=10;
-        scoreElement.textContent=score;
-        food=randomFood();
-    }else{
-        snake.pop();
-    }
-    draw();
-}
-function startGame(){
-    if(ended)resetGame();
-    if(running)return;
-    running=true;
-    startButton.textContent="Läuft …";
-    pauseButton.textContent="Pause";
-    clearInterval(timer);
-    timer=setInterval(step,115);
-    draw();
-}
-function endGame(){
-    clearInterval(timer);
-    timer=null;
-    running=false;
-    ended=true;
-    startButton.textContent="Nochmal spielen";
-    draw();
-}
-function togglePause(){
-    if(ended)return;
-    if(running){
-        clearInterval(timer);
-        timer=null;
-        running=false;
-        startButton.textContent="Weiter spielen";
-        pauseButton.textContent="Fortsetzen";
-    }else{
-        startGame();
-    }
-    draw();
-}
-function setDirection(x,y){
-    if(x===-direction.x&&y===-direction.y)return;
-    nextDirection={x,y};
-    if(!running&&!ended)draw();
-}
-document.addEventListener("keydown",event=>{
-    const keys={
-        ArrowUp:[0,-1],w:[0,-1],W:[0,-1],
-        ArrowDown:[0,1],s:[0,1],S:[0,1],
-        ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],
-        ArrowRight:[1,0],d:[1,0],D:[1,0]
-    };
-    if(keys[event.key]){
-        event.preventDefault();
-        setDirection(...keys[event.key]);
-    }else if(event.code==="Space"){
-        event.preventDefault();
-        togglePause();
-    }
-});
-startButton.addEventListener("click",startGame);
-document.getElementById("restart").addEventListener("click",resetGame);
-pauseButton.addEventListener("click",togglePause);
-resetGame();
+const $=s=>document.querySelector(s),R=n=>Math.random()*n|0,pick=a=>a[R(a.length)],delay=ms=>new Promise(r=>setTimeout(r,ms));
+const consentKey="terminal_demo_consent_v1",analyticsKey="terminal_analytics_consent",ipKey="terminal_ip_location_consent",locationKey="terminal_location_consent",visitorKey="terminal_visitor_id",presenceKey="terminal_presence_consent";
+let presenceTimer=null,simulationStarted=false,permRunning=false,permIndex=0,timers=[],running=false;
+const modal=$("#consent"),settings=$("#settings"),analytics=$("#analytics"),ipChoice=$("#ip"),locationChoice=$("#location"),presenceChoice=$("#presence");
+function readConsent(){try{return JSON.parse(localStorage.getItem(consentKey)||"null")}catch{return null}}
+function showConsent(){modal.hidden=false;settings.hidden=true;$("#consentActions").hidden=false;syncChoices()}
+function syncChoices(){analytics.checked=localStorage.getItem(analyticsKey)==="true";ipChoice.checked=localStorage.getItem(ipKey)==="true";locationChoice.checked=localStorage.getItem(locationKey)==="true";presenceChoice.checked=localStorage.getItem(presenceKey)==="true";updateChoices()}
+function updateChoices(){ipChoice.disabled=!analytics.checked;locationChoice.disabled=!analytics.checked;if(!analytics.checked){ipChoice.checked=false;locationChoice.checked=false;presenceChoice.checked=false}}
+analytics.addEventListener("change",updateChoices);
+function storeDemoConsent(){localStorage.setItem(consentKey,JSON.stringify({accepted:true,version:1,savedAt:new Date().toISOString()}))}
+function storeStatsChoice(a,i,l,p){a=!!a;i=a&&!!i;l=a&&!!l;p=a&&!!p;localStorage.setItem(analyticsKey,String(a));localStorage.setItem(ipKey,String(i));localStorage.setItem(locationKey,String(l));localStorage.setItem(presenceKey,String(p));localStorage.setItem("terminal_stats_choice_v1",JSON.stringify({analytics:a,ip:i,location:l,presence:p,savedAt:new Date().toISOString(),version:1}));if(a)sendVisit(i,l,p);else withdrawVisit()}
+async function sendVisit(ipConsent,locationConsent,presenceConsent){try{let id=localStorage.getItem(visitorKey);if(!id){id=crypto.randomUUID();localStorage.setItem(visitorKey,id)}await fetch("/api/collect",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:id,analyticsConsent:true,ipConsent,locationConsent})});if(presenceConsent)startPresence(id);else{clearInterval(presenceTimer);presenceTimer=null;await fetch("/api/presence/withdraw",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:id})})}}catch{}}
+async function sendPresence(id,active){if(!id)return;try{await fetch("/api/presence",{method:"POST",keepalive:!active,cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:id,active,presenceConsent:true})})}catch{}}
+function startPresence(id){clearInterval(presenceTimer);if(!document.hidden)sendPresence(id,true);presenceTimer=setInterval(()=>{if(!document.hidden)sendPresence(id,true)},20000)}
+document.addEventListener("visibilitychange",()=>{if(localStorage.getItem(presenceKey)!=="true")return;const id=localStorage.getItem(visitorKey);if(id)sendPresence(id,!document.hidden)});
+window.addEventListener("pagehide",()=>{if(localStorage.getItem(presenceKey)==="true")sendPresence(localStorage.getItem(visitorKey),false)});
+async function withdrawVisit(){clearInterval(presenceTimer);presenceTimer=null;const id=localStorage.getItem(visitorKey);if(id){try{await fetch("/api/withdraw",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:id})})}catch{}}localStorage.removeItem(visitorKey)}
+function startAfterConsent(){storeDemoConsent();modal.hidden=true;if(!simulationStarted){simulationStarted=true;runIntro()}}
+$("#startDemo").addEventListener("click",()=>{storeDemoConsent();modal.hidden=true;startAfterConsent()});
+$("#rejectStats").addEventListener("click",()=>{storeDemoConsent();storeStatsChoice(false,false,false,false);modal.hidden=true;startAfterConsent()});
+$("#openSettings").addEventListener("click",()=>{syncChoices();settings.hidden=false;$("#consentActions").hidden=true});
+$("#back").addEventListener("click",()=>{settings.hidden=true;$("#consentActions").hidden=false});
+$("#saveSettings").addEventListener("click",()=>{storeDemoConsent();storeStatsChoice(analytics.checked,ipChoice.checked,locationChoice.checked,presenceChoice.checked);modal.hidden=true;startAfterConsent()});
+$("#privacy").addEventListener("click",()=>{syncChoices();showConsent();$("#consentTitle").textContent="Datenschutzeinstellungen";$("#startDemo").textContent="Simulation fortsetzen"});
+async function loadRole(){try{const r=await fetch("/api/role",{cache:"no-store"}),d=await r.json();$("#role").textContent=d.role||"User";$("#role").style.color=d.role==="Admin"?"#ffd36a":"#9f9"}catch{$("#role").textContent="User"}}
+loadRole();
+const VICTIMS=[{name:"Demo-Gerät 01",device:"iPad",system:"TEST",ip:"192.0.2.14"},{name:"Demo-Gerät 02",device:"Tablet",system:"TEST",ip:"198.51.100.27"},{name:"Demo-Gerät 03",device:"Browser",system:"TEST",ip:"203.0.113.42"}];
+$("#victims").innerHTML=VICTIMS.map(v=>'<li><div><div class="name">'+v.name+'</div><div class="meta">'+v.device+' / '+v.system+' / Beispiel-IP '+v.ip+'</div></div><div class="st">DEMO</div></li>').join("");
+const threadStates=Array.from({length:32},()=>({id:R(32).toString(16).padStart(2,"0"),load:R(100)}));
+function updateThreads(){$("#threads").textContent=Array.from({length:12},()=>{const t=pick(threadStates);t.load=Math.max(0,Math.min(100,t.load+(Math.random()*16-8|0)));return"T"+t.id+" ["+"#".repeat(t.load/10|0).padEnd(10," ")+"] "+String(t.load).padStart(3)+"% "+(t.load>90?"WAIT":t.load>60?"BUSY":"OK")}).join("\n")}
+const proxyHops=["TOKIO","ZÜRICH","UNBEKANNT","LONDON","MOSKAU","SÃO PAULO","SYDNEY"];let activeHop=0;
+function updateProxies(){$("#proxies").innerHTML=proxyHops.map((h,i)=>'<div class="hop '+(i===activeHop?"active":"")+'">'+(i+1)+". "+h+" 10.0."+i+"."+R(255)+" "+(i===activeHop?"AKTIV":"")+"</div>").join("")}
+function updateSystem(){$("#sysOut").textContent="CPU    "+String(60+R(40)).padStart(3)+" %\nRAM    "+(8+R(8))+" / 16 GB\nNET    "+R(1000)+" Mbit/s\nPROC   "+R(900)+" aktiv\nUPTIME 00:0"+R(9)+":"+String(R(60)).padStart(2,"0")}
+function updateDevices(){$("#devOut").innerHTML=["Demo-iPad","Demo-Tablet","Test-Gateway"].map((d,i)=>"<div>"+d+" 10.0.0."+String(i+10)+" "+(i<R(2)?"LIVE":"im Demo-Netz")+"</div>").join("")}
+function updateMid(){$("#midTime").textContent=new Date().toTimeString().slice(0,8);$("#midRate").textContent=(R(900)+100)+" KB/s · fiktiv"}
+function appendText(el,line,max){const a=(el.dataset.arr||"").split("\n").filter(Boolean);a.push(line);if(a.length>max)a.shift();el.dataset.arr=a.join("\n");el.textContent=a.join("\n")}
+function realisticLog(){return pick(["GET /demo/files?sample=1 HTTP/1.1 200","POST /simulation HTTP/1.1 201 "+R(900)+" KB","fs: simulated path /Demo/Example/File_"+R(999)+".txt","net: virtual connection 10.0.0."+R(255)+" established","auth: demo session opened","xfer: example payload "+R(100)+"%","tls: simulated handshake complete","proc: demo worker "+R(9999)+" active"])}
+function showPopup(msg,idx){const d=document.createElement("div");d.className="pop";d.innerHTML='<div class="hdr"><span>Demo-Hinweis '+idx+'</span><span>SIMULIERT</span></div><div class="body">'+msg+'<div class="bar"><i></i></div><div class="src">Keine echte Geräteaktion</div></div>';d.style.left=R(Math.max(1,innerWidth-300))+"px";d.style.top=120+R(Math.max(1,innerHeight-280))+"px";document.body.append(d);setTimeout(()=>d.remove(),3000)}
+const PERMISSIONS=[["„CMD“ simuliert einen Mikrofonzugriff","Keine Audioaufnahme – nur Animation"],["„CMD“ simuliert einen Kamerazugriff","Keine Kamera wird geöffnet"],["„CMD“ simuliert einen Dateizugriff","Keine Dateien werden gelesen"],["„CMD“ simuliert einen Standortzugriff","Kein Standort wird abgefragt"],["„CMD“ simuliert einen Bildschirmzugriff","Keine Bildschirmaufnahme"],["„CMD“ simuliert einen Schlüsselbundzugriff","Keine Passwörter oder Tokens werden gelesen"]];
+const permCard=$("#permcard"),permStatus=$("#permstatus"),cursor=$("#cursor");
+function moveCursorTo(el){const r=el.getBoundingClientRect();cursor.style.left=(r.left+r.width*.55-8)+"px";cursor.style.top=(r.top+r.height*.55-8)+"px"}
+function showPermission(p){$("#permTitle").textContent=p[0]+" · DEMO";permCard.classList.remove("hidden");permStatus.classList.remove("show")}
+function approvePermission(p){setTimeout(()=>{$("#btnAllow").classList.add("tap");cursor.classList.add("clicking");setTimeout(()=>cursor.classList.remove("clicking"),200);setTimeout(()=>{$("#btnAllow").classList.remove("tap");permCard.classList.add("hidden");$("#permstatusTxt").textContent=p[0].replace(/^„CMD“ simuliert einen /,"")+" · nur Demo";permStatus.classList.add("show");appendText($("#logOut"),"demo permission animation: "+p[0],40)},350)},250)}
+async function permLoop(){if(permRunning)return;permRunning=true;while(permRunning){const p=PERMISSIONS[permIndex++%PERMISSIONS.length];showPermission(p);await delay(900);moveCursorTo($("#btnAllow"));await delay(750);approvePermission(p);await delay(1700)}}
+function stopPermLoop(){permRunning=false;permCard.classList.add("hidden");permStatus.classList.remove("show")}
+function clearAll(){timers.forEach(id=>{clearInterval(id);clearTimeout(id)});timers=[];running=false;stopPermLoop()}
+async function bootSlow(){const lines=[["[ OK   ]  demo kernel animation loaded","ok",240],["[ OK   ]  virtual memory initialized","ok",220],["[ INFO ]  simulated network interface ready","dim",260],["[ WARN ]  fake certificate warning generated","warn",340],["[ INFO ]  demo device class: browser","dim",320],["[ DEMO ]  no real device access is performed","victim",420],["[ DEMO ]  all following entries are fictional","recv",520],["[ SCAN ]  /Demo/Example/Documents/sample.txt","path",440],["[ SCAN ]  /Demo/Example/Pictures/example.jpg","path",360],["[ SCAN ]  /Demo/Example/Settings/preferences.json","path",400],["[ INFO ]  sample entries generated locally","dim",320],["[ OK   ]  simulation animation starting","ok",420]];for(const [t,c,d] of lines){addBootLine(t,c);await delay(d)}}
+function addBootLine(text,cls){const div=document.createElement("div");div.className=cls||"";div.textContent=text;$("#bootlog").append(div);while($("#bootlog").children.length>40)$("#bootlog").firstChild.remove()}
+async function bootFlood(){for(let i=0;i<220;i++){const lines=["DEMO FILE sample_"+R(9999)+".txt · simulated 100%","virtual net 10.0."+R(255)+"."+R(255)+" established","GET /demo/sample?id="+R(9999)+" HTTP/1.1 200 OK","SIMULATED process "+R(9999)+" active","NOTICE no real files or credentials accessed","DEMO transfer "+R(100)+"% · local animation","WARN fictional connection retry","[ OK ] sandbox display updated"];addBootLine(pick(lines),pick(["ok","dim","code","warn"]));await delay(14)}}
+async function bootTransfer(){const bar=$("#bootbar"),fill=$("#bbFill"),left=$("#bbLeft"),right=$("#bbRight");bar.style.display="block";let pct=0;while(pct<100){pct=Math.min(100,pct+1+R(4));fill.style.width=pct+"%";left.textContent="SIMULATION · "+(R(9000)+1000)+" demo records";right.textContent=pct+" %";await delay(65)}left.textContent="simulation complete · no upload performed";right.textContent="100 %";await delay(800)}
+async function runIntro(){clearAll();document.querySelectorAll(".pop").forEach(e=>e.remove());$("#stop").hidden=true;$("#intro").style.display="grid";$("#introMsg").textContent="";$("#again").hidden=true;$("#grid").style.filter="blur(2px) brightness(.5)";$("#bootlog").textContent="";$("#bootbar").style.display="none";await bootSlow();await delay(300);await bootFlood();await delay(200);await bootTransfer();const el=$("#introMsg");for(const line of ["Danke, dass du die Demo gestartet hast.","","Keine Sorge: Das war nur eine Simulation.","Es wurde nichts gehackt, kopiert oder gelöscht.","Es wurden keine Gerätefunktionen verwendet.","Es wurden keine Dateien oder Zugangsdaten übertragen.","","Liebe Grüße,","Terminal Demo"]){const div=document.createElement("div");div.textContent=line;if(line.startsWith("Terminal"))div.className="sig";el.append(div);await delay(line?480:240)}await delay(1200);$("#intro").style.display="none";$("#grid").style.filter="none";$("#stop").hidden=false;startSim()}
+function startSim(){if(running)return;running=true;timers.push(setInterval(updateThreads,260));timers.push(setInterval(()=>{activeHop=(activeHop+1)%proxyHops.length;updateProxies()},1600));updateProxies();timers.push(setInterval(updateSystem,700));updateSystem();timers.push(setInterval(updateDevices,1100));updateDevices();timers.push(setInterval(updateMid,600));updateMid();timers.push(setInterval(()=>appendText($("#logOut"),realisticLog(),40),220));timers.push(setInterval(()=>appendText($("#flowOut"),"demo event "+pick(VICTIMS).name+" · "+R(900)+" KB/s · "+R(100)+"%",20),160));permLoop();["Kamerazugriff simuliert","Dateisystem-Scan simuliert","Demo-Animation aktiv","Standortzugriff nicht ausgeführt","Schlüsselbundzugriff nur dargestellt"].forEach((m,i)=>timers.push(setTimeout(()=>showPopup(m,i+1),2200+i*1600)))}
+$("#btnAllow").addEventListener("click",()=>{const p=PERMISSIONS[(permIndex-1)%PERMISSIONS.length];approvePermission(p)});
+$("#btnDeny").addEventListener("click",()=>{permCard.classList.add("hidden");$("#permstatusTxt").textContent="Demo-Anfrage abgelehnt";permStatus.classList.add("show")});
+$("#stop").addEventListener("click",()=>{clearAll();document.querySelectorAll(".pop").forEach(e=>e.remove());$("#stop").hidden=true;$("#intro").style.display="grid";$("#introMsg").textContent="Die Simulation wurde beendet. Es wurde nichts gehackt, kopiert oder gelöscht.";$("#again").hidden=false;$("#grid").style.filter="blur(2px) brightness(.5)"});
+$("#again").addEventListener("click",runIntro);
+const oldChoice=readConsent();if(oldChoice&&oldChoice.accepted){syncChoices();if(localStorage.getItem(analyticsKey)==="true")sendVisit(ipChoice.checked,locationChoice.checked,presenceChoice.checked);startAfterConsent()}else showConsent();
 </script>
 </body>
 </html>
