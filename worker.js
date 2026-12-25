@@ -86,6 +86,13 @@ function ipHashInput(request) {
   return request.headers.get("cf-connecting-ip") || "unknown";
 }
 
+function isAdminIp(request, env) {
+  const ip = (request.headers.get("cf-connecting-ip") || "").trim();
+  if (!ip || !env.ADMIN_IPS) return false;
+  const allowed = env.ADMIN_IPS.split(/[\\n,;]+/).map(value => value.trim()).filter(Boolean);
+  return allowed.some(value => constantTimeEqual(ip, value));
+}
+
 async function hash(value) {
   return base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
 }
@@ -102,11 +109,12 @@ async function collect(request, env) {
   const visitorId = typeof body.visitorId === "string" && /^[a-f0-9-]{36}$/i.test(body.visitorId) ? body.visitorId : null;
   if (!visitorId) return json({ ok: false, error: "Ungültige Besucherkennung." }, 400);
   if (body.analyticsConsent !== true) return json({ ok: false, error: "Keine Statistik-Einwilligung." }, 403);
-  const ipConsent = body.ipLocationConsent === true;
+  const ipConsent = body.ipConsent === true;
+  const locationConsent = body.locationConsent === true;
   const now = new Date().toISOString();
   const cf = request.cf || {};
   const ip = ipConsent ? request.headers.get("CF-Connecting-IP") : null;
-  const location = ipConsent ? JSON.stringify({
+  const location = locationConsent ? JSON.stringify({
     country: cf.country || null,
     region: cf.region || null,
     city: cf.city || null,
@@ -121,16 +129,18 @@ async function collect(request, env) {
     await env.DB.prepare(`
       INSERT INTO visitors (
         visitor_id, first_seen, last_seen, visit_count, analytics_consent,
-        ip_location_consent, ip_address, location_json
-      ) VALUES (?, ?, ?, 1, 1, ?, ?, ?)
+        ip_location_consent, ip_consent, location_consent, ip_address, location_json
+      ) VALUES (?, ?, ?, 1, 1, ?, ?, ?, ?, ?)
       ON CONFLICT(visitor_id) DO UPDATE SET
         last_seen = excluded.last_seen,
         visit_count = visitors.visit_count + 1,
         analytics_consent = 1,
-        ip_location_consent = excluded.ip_location_consent,
-        ip_address = CASE WHEN excluded.ip_location_consent = 1 THEN excluded.ip_address ELSE NULL END,
-        location_json = CASE WHEN excluded.ip_location_consent = 1 THEN excluded.location_json ELSE NULL END
-    `).bind(visitorId, now, now, ipConsent ? 1 : 0, ip, location).run();
+        ip_location_consent = CASE WHEN excluded.ip_consent = 1 OR excluded.location_consent = 1 THEN 1 ELSE 0 END,
+        ip_consent = excluded.ip_consent,
+        location_consent = excluded.location_consent,
+        ip_address = CASE WHEN excluded.ip_consent = 1 THEN excluded.ip_address ELSE NULL END,
+        location_json = CASE WHEN excluded.location_consent = 1 THEN excluded.location_json ELSE NULL END
+    `).bind(visitorId, now, now, (ipConsent || locationConsent) ? 1 : 0, ipConsent ? 1 : 0, locationConsent ? 1 : 0, ip, location).run();
     const row = await env.DB.prepare("SELECT visit_count FROM visitors WHERE visitor_id = ?").bind(visitorId).first();
     return json({ ok: true, visitCount: row?.visit_count ?? 1 });
   } catch {
@@ -156,6 +166,7 @@ async function withdraw(request, env) {
 }
 
 async function adminLogin(request, env) {
+  if (!isAdminIp(request, env)) return json({ ok: false, error: "Dieses Netzwerk ist nicht als Admin-Netzwerk freigegeben." }, 403);
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "POST" });
   if (!sameOrigin(request)) return json({ ok: false, error: "Ungültige Herkunft." }, 403);
   if (!env.ADMIN_CODE || !env.ADMIN_SESSION_SECRET || !env.DB) return json({ ok: false, error: "Admin-Secrets oder Datenbank sind nicht eingerichtet." }, 503);
@@ -191,20 +202,22 @@ async function adminLogin(request, env) {
 }
 
 async function adminData(request, env) {
+  if (!isAdminIp(request, env)) return json({ ok: false, error: "Dieses Netzwerk ist nicht als Admin-Netzwerk freigegeben." }, 403);
   if (request.method !== "GET") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "GET" });
   if (!env.DB || !env.ADMIN_SESSION_SECRET) return json({ ok: false, error: "Admin-System ist nicht eingerichtet." }, 503);
   if (!(await validSession(request, env.ADMIN_SESSION_SECRET))) return json({ ok: false, error: "Nicht angemeldet." }, 401);
   try {
     const result = await env.DB.prepare(`
       SELECT visitor_id, first_seen, last_seen, visit_count,
-        ip_location_consent, ip_address, location_json
+        ip_location_consent, ip_consent, location_consent, ip_address, location_json
       FROM visitors
       ORDER BY last_seen DESC
       LIMIT 500
     `).all();
     const totals = await env.DB.prepare(`
       SELECT COUNT(*) AS visitors, COALESCE(SUM(visit_count), 0) AS visits,
-        SUM(CASE WHEN ip_location_consent = 1 THEN 1 ELSE 0 END) AS location_consented
+        SUM(CASE WHEN ip_consent = 1 THEN 1 ELSE 0 END) AS ip_consented,
+        SUM(CASE WHEN location_consent = 1 THEN 1 ELSE 0 END) AS location_consented
       FROM visitors
     `).first();
     return json({ ok: true, totals, visitors: result.results || [] });
@@ -216,6 +229,11 @@ async function adminData(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/role") {
+      if (request.method !== "GET") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "GET" });
+      return json({ ok: true, role: isAdminIp(request, env) ? "Admin" : "User" });
+    }
 
     if (url.pathname === "/api/collect") {
       if (!sameOrigin(request)) return json({ ok: false, error: "Ungültige Herkunft." }, 403);
@@ -229,6 +247,7 @@ export default {
     if (url.pathname === "/api/admin/data") return adminData(request, env);
 
     if (url.pathname === "/api/admin/logout") {
+      if (!isAdminIp(request, env)) return json({ ok: false, error: "Dieses Netzwerk ist nicht als Admin-Netzwerk freigegeben." }, 403);
       if (request.method !== "POST" || !sameOrigin(request)) return json({ ok: false, error: "Ungültige Anfrage." }, 403);
       return json({ ok: true }, 200, {
         "Set-Cookie": cookie("", 0)
