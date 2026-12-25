@@ -126,6 +126,7 @@ async function collect(request, env) {
         ip_address = CASE WHEN excluded.ip_consent = 1 THEN excluded.ip_address ELSE NULL END,
         location_json = CASE WHEN excluded.location_consent = 1 THEN excluded.location_json ELSE NULL END
     `).bind(visitorId, now, now, (ipConsent || locationConsent) ? 1 : 0, ipConsent ? 1 : 0, locationConsent ? 1 : 0, ip, location).run();
+    await env.DB.prepare("INSERT INTO visitor_events (visitor_id, visited_at) VALUES (?, ?)").bind(visitorId, now).run();
     const row = await env.DB.prepare("SELECT visit_count FROM visitors WHERE visitor_id = ?").bind(visitorId).first();
     return json({ ok: true, visitCount: row?.visit_count ?? 1 });
   } catch {
@@ -143,6 +144,7 @@ async function withdraw(request, env) {
   const visitorId = typeof body.visitorId === "string" && /^[a-f0-9-]{36}$/i.test(body.visitorId) ? body.visitorId : null;
   if (!visitorId) return json({ ok: false, error: "Ungültige Besucherkennung." }, 400);
   try {
+    await env.DB.prepare("DELETE FROM visitor_events WHERE visitor_id = ?").bind(visitorId).run();
     await env.DB.prepare("DELETE FROM visitors WHERE visitor_id = ?").bind(visitorId).run();
     return json({ ok: true });
   } catch {
@@ -181,13 +183,19 @@ async function adminData(request, env) {
       ORDER BY last_seen DESC
       LIMIT 500
     `).all();
+    const events = await env.DB.prepare(`
+      SELECT visitor_id, visited_at
+      FROM visitor_events
+      ORDER BY visited_at DESC
+      LIMIT 10000
+    `).all();
     const totals = await env.DB.prepare(`
       SELECT COUNT(*) AS visitors, COALESCE(SUM(visit_count), 0) AS visits,
         SUM(CASE WHEN ip_consent = 1 THEN 1 ELSE 0 END) AS ip_consented,
         SUM(CASE WHEN location_consent = 1 THEN 1 ELSE 0 END) AS location_consented
       FROM visitors
     `).first();
-    return json({ ok: true, totals, visitors: result.results || [] });
+    return json({ ok: true, totals, visitors: result.results || [], events: events.results || [] });
   } catch {
     return json({ ok: false, error: "Daten konnten nicht geladen werden." }, 500);
   }
