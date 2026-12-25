@@ -3,319 +3,345 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#10131b">
-<title>Browser-Informationen</title>
+<meta name="theme-color" content="#090d18">
+<title>Pixel Arcade – Snake</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:32px 18px;background:#10131b;color:#f5f7fb;font-family:Arial,sans-serif}
-main{width:min(100%,900px);margin:0 auto}
-header{margin-bottom:24px}
-h1{margin:0 0 10px;font-size:clamp(27px,5vw,38px)}
-header p,.note{color:#aab4c8;line-height:1.55}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
-button{border:1px solid #46536b;border-radius:10px;padding:11px 15px;background:#263248;color:#fff;font-size:14px;cursor:pointer}
-button:hover{background:#34435e}
-section{margin:16px 0;padding:20px;background:#1c2230;border:1px solid #30394b;border-radius:16px}
-h2{margin:0 0 14px;font-size:19px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
-.item{min-width:0;padding:12px;background:#151b27;border-radius:10px}
-.key{display:block;margin-bottom:6px;color:#91a2bf;font-size:12px}
-.value{overflow-wrap:anywhere;font-size:14px;line-height:1.45}
-.status{color:#aab4c8;font-size:13px}
-[hidden]{display:none!important}
-footer{padding:8px 2px 30px}
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1b2b48 0,#0b1020 48%,#070a12 100%);color:#f4f7ff;font-family:Inter,Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+.topbar{height:72px;border-bottom:1px solid #27334b;background:#0b1120cc;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1050px)/2));position:sticky;top:0;z-index:5;backdrop-filter:blur(14px)}
+.brand{font-size:19px;font-weight:900;letter-spacing:2px}.brand span{color:#75f0b2}
+.nav{color:#9eacc6;font-size:13px}
+main{width:min(100% - 32px,960px);margin:56px auto 80px}
+.hero{text-align:center;margin-bottom:32px}
+.eyebrow{color:#75f0b2;font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
+h1{font-size:clamp(34px,7vw,58px);line-height:1.04;margin:12px 0}
+.hero p{color:#aab7d0;line-height:1.6;margin:0 auto;max-width:570px}
+.game-card{max-width:570px;margin:0 auto;padding:22px;border:1px solid #293852;border-radius:22px;background:linear-gradient(145deg,#17233a,#101827);box-shadow:0 25px 80px #0007}
+.game-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.game-head h2{margin:0;font-size:18px}
+.score{border:1px solid #36516a;background:#0c1826;padding:8px 13px;border-radius:999px;color:#75f0b2;font-weight:800;font-variant-numeric:tabular-nums}
+canvas{display:block;width:min(100%,440px);aspect-ratio:1;margin:0 auto;background:#08121b;border:1px solid #294353;border-radius:12px;image-rendering:pixelated}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.controls button,.cookie-button{border:1px solid #3a4b67;border-radius:11px;padding:11px 16px;color:#f5f7ff;background:#263650;font-weight:700}
+.controls button.primary,.cookie-button.primary{background:#75f0b2;border-color:#75f0b2;color:#07130e}
+.controls button:hover,.cookie-button:hover{filter:brightness(1.12)}
+.hint{text-align:center;color:#8f9db6;font-size:12px;line-height:1.6;margin:15px 0 0}
+footer{width:min(100% - 32px,960px);margin:0 auto 30px;padding:18px 0;border-top:1px solid #253149;color:#8290a9;font-size:12px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+footer button{border:0;background:none;color:#aabbd4;text-decoration:underline;text-underline-offset:3px}
+.modal-backdrop{position:fixed;inset:0;z-index:20;background:#02050bd9;display:grid;place-items:center;padding:18px;backdrop-filter:blur(8px)}
+.modal{width:min(100%,560px);max-height:min(90vh,780px);overflow:auto;background:#111a2b;border:1px solid #34445f;border-radius:20px;box-shadow:0 30px 100px #000b;padding:25px}
+.modal h2{font-size:23px;margin:0 0 10px}
+.modal p{color:#b3bfd3;font-size:14px;line-height:1.6;margin:0 0 16px}
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.modal-actions .wide{grid-column:1/-1}
+.cookie-button{min-height:44px}
+.cookie-button.secondary{background:#202d43}
+.cookie-button.outline{background:transparent}
+.settings{border-top:1px solid #2d3b53;margin-top:18px;padding-top:16px}
+.settings[hidden]{display:none}
+.choice{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid #26344a;color:#f0f4fc;font-size:14px;line-height:1.45}
+.choice input{width:18px;height:18px;margin:2px 0 0;accent-color:#75f0b2;flex:0 0 auto}
+.choice small{display:block;color:#94a3bd;font-size:12px;margin-top:4px}
+.choice input:disabled{opacity:.5}
+.modal-note{font-size:11px!important;color:#8291aa!important;margin:15px 0 0!important}
+@media(max-width:520px){main{margin-top:38px}.game-card{padding:15px}.modal{padding:20px}.modal-actions{grid-template-columns:1fr}.modal-actions .wide{grid-column:auto}.topbar{height:62px}}
 </style>
 </head>
 <body>
+<div class="topbar"><div class="brand">PIXEL<span>ARCADE</span></div><div class="nav">MINI GAMES · PLAY FREE</div></div>
 <main>
-<header>
-<h1>Was dein Browser preisgibt</h1>
-<div id="roleBadge" style="display:inline-block;margin:4px 0 12px;padding:7px 12px;border:1px solid #46536b;border-radius:999px;background:#263248;font-size:13px;font-weight:bold">Rolle wird geprüft …</div>
-<p>Diese Seite zeigt Informationen, die dein Browser oder der Cloudflare-Server bei diesem Aufruf bereitstellt. Der letzte Messstand wird lokal in diesem Browser gespeichert.</p>
-<section id="consent" style="margin:18px 0;padding:18px;background:#1c2230;border:1px solid #30394b;border-radius:16px"><h2>Freiwillige Datenerfassung</h2><p class="note">Du bestätigst deine Auswahl einmal pro Browserprofil. Sie bleibt für weitere Besuche gespeichert, bis du sie hier änderst oder widerrufst. Die Besuchsstatistik verwendet dafür eine zufällige Browserkennung, die auf diesem Gerät gespeichert wird. IP-Adresse und ungefähre Standortdaten kannst du unabhängig davon erlauben. Cloudflare verarbeitet die IP-Adresse technisch bereits beim Seitenaufruf.</p><label style="display:block;margin:12px 0"><input id="analyticsConsent" type="checkbox"> Ich stimme der Besuchsstatistik und der Speicherung einer zufälligen Browserkennung in diesem Browser zu.</label><label style="display:block;margin:12px 0"><input id="ipConsent" type="checkbox"> Ich erlaube zusätzlich die Speicherung meiner IP-Adresse.</label>
-<label style="display:block;margin:12px 0"><input id="locationConsent" type="checkbox"> Ich erlaube zusätzlich die Speicherung meines ungefähren Standorts aus IP-Geodaten.</label><button id="saveConsent" type="button">Auswahl speichern</button> <span id="consentStatus" class="status"></span></section><button id="manageConsent" type="button" hidden>Datenschutzeinstellungen ändern oder widerrufen</button><div class="actions">
-<button id="refresh">Daten aktualisieren</button>
-<button id="clear">Gespeicherte Daten löschen</button>
-</div>
-<div class="status" id="status">Informationen werden geladen …</div>
-</header>
-<div id="sections"></div>
-<footer class="note">Datenschutzhinweis: Die Anzeige und Speicherung erfolgen für diese Seite. Die Messwerte werden in localStorage dieses Browser-Profils gespeichert und nicht durch diese Seite in eine Datenbank hochgeladen. Cloudflare verarbeitet beim Aufruf technisch notwendige Verbindungsdaten wie die IP-Adresse. Die ungefähre Region aus der IP ist kein GPS-Standort. Diese Seite kann keine Passwörter, Inhalte anderer Tabs, gespeicherte Browser-Passwörter oder deinen vollständigen Browserverlauf auslesen. „Verfügbar“ bedeutet nicht, dass eine Information immer exakt oder eindeutig ist.</footer>
+<section class="hero">
+<div class="eyebrow">Kleines Spiel für zwischendurch</div>
+<h1>Ready. Set. Snake.</h1>
+<p>Steuere die Schlange, sammle die grünen Punkte und knacke deinen persönlichen Highscore. Wie weit kommst du?</p>
+</section>
+<section class="game-card" aria-label="Snake-Spiel">
+<div class="game-head"><h2>Snake Classic</h2><div class="score">Punkte: <span id="score">0</span></div></div>
+<canvas id="game" width="440" height="440" aria-label="Snake-Spielfeld"></canvas>
+<div class="controls"><button class="primary" id="start">Spiel starten</button><button id="restart">Neu starten</button><button id="pause">Pause</button></div>
+<p class="hint">Steuerung: Pfeiltasten oder WASD · Leertaste = Pause</p>
+</section>
 </main>
+<footer><span>© 2026 Pixel Arcade · Eine kleine Demo-Website</span><button id="openPrivacy">Datenschutzeinstellungen</button></footer>
+<div class="modal-backdrop" id="consentModal" hidden>
+<section class="modal" role="dialog" aria-modal="true" aria-labelledby="cookieTitle">
+<h2 id="cookieTitle">Deine Privatsphäre ist wichtig</h2>
+<p>Wir verwenden optionale Technologien, um Besuche zu zählen und die Website zu verbessern. Du entscheidest, welche Daten dafür gespeichert werden. Deine Auswahl wird in diesem Browser gemerkt und kann jederzeit geändert werden.</p>
+<div class="modal-actions" id="mainActions">
+<button class="cookie-button primary wide" id="acceptAll">Alle akzeptieren</button>
+<button class="cookie-button secondary" id="rejectAll">Alle ablehnen</button>
+<button class="cookie-button outline" id="showSettings">Einstellungen</button>
+</div>
+<div class="settings" id="settings" hidden>
+<label class="choice"><input type="checkbox" checked disabled><span><strong>Notwendige Speicherung</strong><small>Merkt sich deine Datenschutzauswahl, damit wir dich nicht bei jedem Besuch erneut fragen.</small></span></label>
+<label class="choice"><input type="checkbox" id="analyticsChoice"><span><strong>Besuchsstatistik</strong><small>Speichert eine zufällige Browserkennung sowie Zeitpunkt und Häufigkeit deiner Besuche.</small></span></label>
+<label class="choice"><input type="checkbox" id="ipChoice" disabled><span><strong>IP-Adresse</strong><small>Erlaubt zusätzlich die Speicherung deiner IP-Adresse im Statistiksystem.</small></span></label>
+<label class="choice"><input type="checkbox" id="locationChoice" disabled><span><strong>Ungefährer Standort</strong><small>Erlaubt zusätzlich die Speicherung ungefährer Standortdaten, die Cloudflare aus der IP-Adresse ableitet.</small></span></label>
+<div class="modal-actions"><button class="cookie-button primary wide" id="saveSettings">Auswahl speichern</button><button class="cookie-button secondary wide" id="backChoices">Zurück</button></div>
+</div>
+<p class="modal-note">Cloudflare verarbeitet deine IP-Adresse technisch bereits, wenn dein Browser eine Verbindung zu dieser Website herstellt. Die Auswahl hier steuert, ob die Terminal-Statistik zusätzliche Daten in ihrer Datenbank speichert. Eine Zustimmung ist freiwillig.</p>
+</section>
+</div>
 <script>
-const storageKey = "terminal_browser_info_snapshot";
-const visitKey = "terminal_website_visit_count";
-const visitorKey = "terminal_visitor_id";
-const analyticsKey = "terminal_analytics_consent";
-const ipConsentKey = "terminal_ip_location_consent";
-const consentChoiceKey = "terminal_consent_choice_v1";
-const sectionsElement = document.getElementById("sections");
-const statusElement = document.getElementById("status");
+const analyticsKey="terminal_analytics_consent";
+const ipKey="terminal_ip_location_consent";
+const locationKey="terminal_location_consent";
+const visitorKey="terminal_visitor_id";
+const consentKey="terminal_consent_choice_v1";
+const modal=document.getElementById("consentModal");
+const settings=document.getElementById("settings");
+const analyticsChoice=document.getElementById("analyticsChoice");
+const ipChoice=document.getElementById("ipChoice");
+const locationChoice=document.getElementById("locationChoice");
 
-function restoreConsentChoice() {
-    const saved = localStorage.getItem(consentChoiceKey);
-    if (saved) {
-        try {
-            const choice = JSON.parse(saved);
-            if (choice.version === 1) return choice;
-        } catch {}
-    }
-    if (localStorage.getItem(analyticsKey) !== null) {
-        const choice = {
-            version: 1,
-            analytics: localStorage.getItem(analyticsKey) === "true",
-            ip: localStorage.getItem(ipConsentKey) === "true",
-            location: localStorage.getItem("terminal_location_consent") === "true",
-            savedAt: new Date().toISOString()
+function readChoice(){
+    try{
+        const saved=JSON.parse(localStorage.getItem(consentKey)||"null");
+        if(saved&&saved.version===1)return saved;
+    }catch{}
+    if(localStorage.getItem(analyticsKey)!==null){
+        return {
+            version:1,
+            analytics:localStorage.getItem(analyticsKey)==="true",
+            ip:localStorage.getItem(ipKey)==="true",
+            location:localStorage.getItem(locationKey)==="true"
         };
-        localStorage.setItem(consentChoiceKey, JSON.stringify(choice));
-        return choice;
     }
     return null;
 }
-
-function updateConsentVisibility() {
-    const hasChoice = Boolean(restoreConsentChoice());
-    document.getElementById("consent").hidden = hasChoice;
-    document.getElementById("manageConsent").hidden = !hasChoice;
-    if (hasChoice) document.getElementById("consentStatus").textContent = "Deine Auswahl ist für diesen Browser gespeichert.";
+function syncChoices(){
+    analyticsChoice.checked=localStorage.getItem(analyticsKey)==="true";
+    ipChoice.checked=localStorage.getItem(ipKey)==="true";
+    locationChoice.checked=localStorage.getItem(locationKey)==="true";
+    updateOptionalChoices();
 }
-
-function safe(value) {
-    if (value === undefined || value === null || value === "") return "Nicht verfügbar";
-    if (typeof value === "boolean") return value ? "Ja" : "Nein";
-    return String(value);
-}
-
-function item(label, value) {
-    return { label, value: safe(value) };
-}
-
-function section(title, entries) {
-    return { title, entries };
-}
-
-function render(data) {
-    sectionsElement.replaceChildren();
-    for (const group of data.groups) {
-        const card = document.createElement("section");
-        const heading = document.createElement("h2");
-        heading.textContent = group.title;
-        card.append(heading);
-        const grid = document.createElement("div");
-        grid.className = "grid";
-        for (const entry of group.entries) {
-            const wrapper = document.createElement("div");
-            wrapper.className = "item";
-            const key = document.createElement("span");
-            key.className = "key";
-            key.textContent = entry.label;
-            const value = document.createElement("div");
-            value.className = "value";
-            value.textContent = entry.value;
-            wrapper.append(key, value);
-            grid.append(wrapper);
-        }
-        card.append(grid);
-        sectionsElement.append(card);
+function updateOptionalChoices(){
+    ipChoice.disabled=!analyticsChoice.checked;
+    locationChoice.disabled=!analyticsChoice.checked;
+    if(!analyticsChoice.checked){
+        ipChoice.checked=false;
+        locationChoice.checked=false;
     }
 }
-
-async function collect() {
-    statusElement.textContent = "Informationen werden erfasst …";
-    const n = navigator;
-    const s = screen;
-    const connection = n.connection || n.mozConnection || n.webkitConnection;
-    const storage = {};
-    try {
-        const estimate = await navigator.storage?.estimate?.();
-        storage.usage = estimate?.usage;
-        storage.quota = estimate?.quota;
-    } catch {}
-    let permissions = [];
-    if (n.permissions?.query) {
-        for (const name of ["geolocation", "camera", "microphone", "notifications"]) {
-            try {
-                const result = await n.permissions.query({ name });
-                permissions.push(item(name, result.state));
-            } catch {
-                permissions.push(item(name, "Nicht unterstützt oder nicht abfragbar"));
-            }
+function showModal(){
+    syncChoices();
+    settings.hidden=true;
+    document.getElementById("mainActions").hidden=false;
+    modal.hidden=false;
+}
+function saveChoice(analytics,ip,location){
+    analytics=Boolean(analytics);
+    ip=analytics&&Boolean(ip);
+    location=analytics&&Boolean(location);
+    localStorage.setItem(analyticsKey,String(analytics));
+    localStorage.setItem(ipKey,String(ip));
+    localStorage.setItem(locationKey,String(location));
+    localStorage.setItem(consentKey,JSON.stringify({
+        version:1,
+        analytics,
+        ip,
+        location,
+        savedAt:new Date().toISOString()
+    }));
+    modal.hidden=true;
+    if(analytics)sendVisit(ip,location);
+    else withdrawVisit();
+}
+async function sendVisit(ip,location){
+    try{
+        let visitorId=localStorage.getItem(visitorKey);
+        if(!visitorId){
+            visitorId=crypto.randomUUID();
+            localStorage.setItem(visitorKey,visitorId);
         }
-    }
-    let cloudflare = { error: "Nicht an das Statistiksystem gesendet." };
-    const analyticsConsent = localStorage.getItem(analyticsKey) === "true";
-    const ipConsent = localStorage.getItem(ipConsentKey) === "true";
-    const locationConsent = localStorage.getItem("terminal_location_consent") === "true";
-    if (analyticsConsent) {
-        try {
-            let visitorId = localStorage.getItem(visitorKey);
-            if (!visitorId) {
-                visitorId = crypto.randomUUID();
-                localStorage.setItem(visitorKey, visitorId);
-            }
-            const response = await fetch("/api/collect", {
-                method: "POST",
-                cache: "no-store",
-                headers: { "Content-Type": "application/json", "Accept": "application/json" },
-                body: JSON.stringify({ visitorId, analyticsConsent: true, ipConsent, locationConsent })
+        await fetch("/api/collect",{
+            method:"POST",
+            cache:"no-store",
+            headers:{"Content-Type":"application/json","Accept":"application/json"},
+            body:JSON.stringify({visitorId,analyticsConsent:true,ipConsent:ip,locationConsent:location})
+        });
+    }catch{}
+}
+async function withdrawVisit(){
+    try{
+        const visitorId=localStorage.getItem(visitorKey);
+        if(visitorId){
+            await fetch("/api/withdraw",{
+                method:"POST",
+                cache:"no-store",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({visitorId})
             });
-            const result = await response.json();
-            cloudflare = { apiStatus: response.status, error: response.ok ? null : result.error, visitCount: result.visitCount };
-        } catch (error) {
-            cloudflare.error = error instanceof Error ? error.message : String(error);
         }
-    }
-    let visitCount = 1;
-    try {
-        const old = Number(localStorage.getItem(visitKey) || 0);
-        visitCount = Number.isSafeInteger(old) && old >= 0 ? old + 1 : 1;
-        localStorage.setItem(visitKey, String(visitCount));
-    } catch {}
-    const browserGroups = [
-        section("Browser und Betriebssystem", [
-            item("User-Agent", n.userAgent),
-            item("Plattform", n.platform),
-            item("Browser-Hersteller", n.vendor),
-            item("Sprache", n.language),
-            item("Weitere Sprachen", n.languages?.join(", ")),
-            item("Cookies aktiviert", n.cookieEnabled),
-            item("Do Not Track", n.doNotTrack),
-            item("Online-Status", n.onLine),
-            item("Hardware-Threads (ungefähr)", n.hardwareConcurrency),
-            item("Gerätespeicher in GB (ungefähr)", n.deviceMemory),
-            item("Touch-Eingabepunkte", n.maxTouchPoints),
-            item("Besuchsnummer in diesem Browser", visitCount)
-        ]),
-        section("Bildschirm und Fenster", [
-            item("Bildschirm", s.width + " × " + s.height),
-            item("Verfügbarer Bildschirm", s.availWidth + " × " + s.availHeight),
-            item("Farbtiefe", s.colorDepth + " Bit"),
-            item("Pixelverhältnis", window.devicePixelRatio),
-            item("Fenstergröße", window.innerWidth + " × " + window.innerHeight),
-            item("Zeitzone", Intl.DateTimeFormat().resolvedOptions().timeZone),
-            item("Lokale Uhrzeit", new Date().toString()),
-            item("Browser-Verlaufslänge (nur Anzahl)", history.length),
-            item("Aufrufende Seite (Referrer)", document.referrer || "Keine")
-        ]),
-        section("Verbindung und Speicher", [
-            item("Verbindungstyp", connection?.effectiveType),
-            item("Geschätzte Downloadrate", connection?.downlink ? connection.downlink + " Mbit/s" : null),
-            item("Geschätzte Latenz", connection?.rtt ? connection.rtt + " ms" : null),
-            item("Datensparmodus", connection?.saveData),
-            item("localStorage verfügbar", (() => { try { localStorage.setItem("__test","1"); localStorage.removeItem("__test"); return true; } catch { return false; } })()),
-            item("sessionStorage verfügbar", (() => { try { sessionStorage.setItem("__test","1"); sessionStorage.removeItem("__test"); return true; } catch { return false; } })()),
-            item("Speicher belegt (ungefähr)", storage.usage == null ? null : (storage.usage / 1048576).toFixed(2) + " MB"),
-            item("Speicherlimit (ungefähr)", storage.quota == null ? null : (storage.quota / 1048576).toFixed(2) + " MB")
-        ]),
-        section("Berechtigungsstatus (ohne Nachfrage)", permissions)
-    ];
-    const cf = cloudflare.cf || {};
-    const serverGroups = [
-        section("Vom Cloudflare-Server erkannte Verbindungsdaten", [
-            item("Statistik-API-HTTP-Status", cloudflare.apiStatus),
-            item("Serverseitige Besuchszahl", cloudflare.visitCount),
-            item("Worker erkannt", cloudflare.worker),
-            item("API-Status", cloudflare.error || "OK"),
-            item("IP-Header empfangen", cloudflare.received?.ip),
-            item("User-Agent-Header empfangen", cloudflare.received?.userAgent),
-            item("Sprach-Header empfangen", cloudflare.received?.acceptLanguage),
-            item("Cloudflare-Standortdaten empfangen", cloudflare.received?.cloudflareLocation),
-            item("Cloudflare-Verbindungsdaten empfangen", cloudflare.received?.cloudflareConnection),
-            item("Serverzeit", cloudflare.serverTime),
-            item("IP-Adresse", analyticsConsent && ipConsent ? "Wird ausschließlich serverseitig gespeichert" : "Nicht durch das Statistiksystem gespeichert"),
-            item("Land", analyticsConsent && locationConsent ? cf.country : "Nur bei Standortfreigabe gespeichert"),
-            item("Region", analyticsConsent && locationConsent ? cf.region : "Nur bei Standortfreigabe gespeichert"),
-            item("Region-Code", analyticsConsent && locationConsent ? cf.regionCode : "Nur bei Standortfreigabe gespeichert"),
-            item("Stadt (ungefähr)", analyticsConsent && locationConsent ? cf.city : "Nur bei Standortfreigabe gespeichert"),
-            item("Postleitzahl (ungefähr)", analyticsConsent && locationConsent ? cf.postalCode : "Nur bei Standortfreigabe gespeichert"),
-            item("Zeitzone", analyticsConsent && locationConsent ? cf.timezone : "Nur bei Standortfreigabe gespeichert"),
-            item("Breitengrad (IP-Schätzung)", analyticsConsent && locationConsent ? cf.latitude : "Nur bei Standortfreigabe gespeichert"),
-            item("Längengrad (IP-Schätzung)", analyticsConsent && locationConsent ? cf.longitude : "Nur bei Standortfreigabe gespeichert"),
-            item("Netzwerk-ASN", analyticsConsent && locationConsent ? cf.asn : "Nur bei Standortfreigabe gespeichert"),
-            item("Netzwerkorganisation", analyticsConsent && locationConsent ? cf.asOrganization : "Nur bei Standortfreigabe gespeichert"),
-            item("Cloudflare-Rechenzentrum", cf.colo),
-            item("HTTP-Protokoll", cloudflare.httpProtocol),
-            item("TLS-Version", cloudflare.tlsVersion),
-            item("User-Agent laut Server", "Wird nicht in der Statistikdatenbank gespeichert"),
-            item("Sprache laut Server", "Wird nicht in der Statistikdatenbank gespeichert")
-        ])
-    ];
-    const data = {
-        savedAt: new Date().toISOString(),
-        groups: [...browserGroups, ...serverGroups]
-    };
-    try {
-        localStorage.setItem(storageKey, JSON.stringify(data));
-        statusElement.textContent = "Aktuelle Daten angezeigt und lokal gespeichert: " + new Date(data.savedAt).toLocaleString();
-    } catch {
-        statusElement.textContent = "Daten angezeigt, aber lokales Speichern ist in diesem Browser blockiert.";
-    }
-    render(data);
+        localStorage.removeItem(visitorKey);
+    }catch{}
+}
+document.getElementById("acceptAll").addEventListener("click",()=>saveChoice(true,true,true));
+document.getElementById("rejectAll").addEventListener("click",()=>saveChoice(false,false,false));
+document.getElementById("showSettings").addEventListener("click",()=>{
+    syncChoices();
+    settings.hidden=false;
+    document.getElementById("mainActions").hidden=true;
+});
+document.getElementById("backChoices").addEventListener("click",()=>{
+    settings.hidden=true;
+    document.getElementById("mainActions").hidden=false;
+});
+analyticsChoice.addEventListener("change",updateOptionalChoices);
+document.getElementById("saveSettings").addEventListener("click",()=>saveChoice(analyticsChoice.checked,ipChoice.checked,locationChoice.checked));
+document.getElementById("openPrivacy").addEventListener("click",showModal);
+const existingChoice=readChoice();
+if(existingChoice){
+    localStorage.setItem(analyticsKey,String(Boolean(existingChoice.analytics)));
+    localStorage.setItem(ipKey,String(Boolean(existingChoice.analytics&&existingChoice.ip)));
+    localStorage.setItem(locationKey,String(Boolean(existingChoice.analytics&&existingChoice.location)));
+    if(existingChoice.analytics)sendVisit(Boolean(existingChoice.ip),Boolean(existingChoice.location));
+}else{
+    showModal();
 }
 
-document.getElementById("refresh").addEventListener("click", collect);
-restoreConsentChoice();
-document.getElementById("analyticsConsent").checked = localStorage.getItem(analyticsKey) === "true";
-document.getElementById("ipConsent").checked = localStorage.getItem(ipConsentKey) === "true";
-const savedLocationConsent = localStorage.getItem("terminal_location_consent");
-if (savedLocationConsent === null) localStorage.setItem("terminal_location_consent", String(localStorage.getItem(ipConsentKey) === "true"));
-document.getElementById("locationConsent").checked = localStorage.getItem("terminal_location_consent") === "true";
-updateConsentVisibility();
-document.getElementById("manageConsent").addEventListener("click", () => {
-    document.getElementById("consent").hidden = false;
-    document.getElementById("manageConsent").hidden = true;
-});
-fetch("/api/role", { cache: "no-store" }).then(response => response.json()).then(data => {
-    document.getElementById("roleBadge").textContent = data.role === "Admin" ? "Admin" : "User";
-}).catch(() => {
-    document.getElementById("roleBadge").textContent = "User";
-});
-document.getElementById("saveConsent").addEventListener("click", async () => {
-    const analytics = document.getElementById("analyticsConsent").checked;
-    const ip = analytics && document.getElementById("ipConsent").checked;
-    const location = analytics && document.getElementById("locationConsent").checked;
-    localStorage.setItem(analyticsKey, String(analytics));
-    localStorage.setItem(ipConsentKey, String(ip));
-    localStorage.setItem("terminal_location_consent", String(location));
-    localStorage.setItem(consentChoiceKey, JSON.stringify({ version: 1, analytics, ip, location, savedAt: new Date().toISOString() }));
-    if (!analytics) {
-        try {
-            const visitorId = localStorage.getItem(visitorKey);
-            if (visitorId) {
-                await fetch("/api/withdraw", {
-                    method: "POST",
-                    cache: "no-store",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ visitorId })
-                });
-            }
-            localStorage.removeItem(visitorKey);
-        } catch {}
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const scoreElement=document.getElementById("score");
+const startButton=document.getElementById("start");
+const pauseButton=document.getElementById("pause");
+const size=22;
+const cells=20;
+let snake=[];
+let direction={x:1,y:0};
+let nextDirection={x:1,y:0};
+let food={x:12,y:10};
+let score=0;
+let timer=null;
+let running=false;
+let ended=false;
+function randomFood(){
+    let point;
+    do{
+        point={x:Math.floor(Math.random()*cells),y:Math.floor(Math.random()*cells)};
+    }while(snake.some(part=>part.x===point.x&&part.y===point.y));
+    return point;
+}
+function resetGame(){
+    clearInterval(timer);
+    snake=[{x:8,y:10},{x:7,y:10},{x:6,y:10}];
+    direction={x:1,y:0};
+    nextDirection={x:1,y:0};
+    score=0;
+    running=false;
+    ended=false;
+    food=randomFood();
+    scoreElement.textContent=score;
+    startButton.textContent="Spiel starten";
+    pauseButton.textContent="Pause";
+    draw();
+}
+function draw(){
+    const unit=canvas.width/cells;
+    ctx.fillStyle="#08121b";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle="#112331";
+    ctx.lineWidth=1;
+    for(let i=1;i<cells;i++){
+        ctx.beginPath();ctx.moveTo(i*unit,0);ctx.lineTo(i*unit,canvas.height);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(0,i*unit);ctx.lineTo(canvas.width,i*unit);ctx.stroke();
     }
-    document.getElementById("consentStatus").textContent = analytics ? "Einwilligung gespeichert." : "Einwilligung widerrufen; gespeicherter Statistikdatensatz wird gelöscht.";
-    updateConsentVisibility();
-    await collect();
-});
-document.getElementById("clear").addEventListener("click", () => {
-    try {
-        localStorage.removeItem(storageKey);
-        localStorage.removeItem(visitKey);
-        statusElement.textContent = "Gespeicherte Messdaten und Besuchszähler wurden lokal gelöscht.";
-        sectionsElement.replaceChildren();
-    } catch {
-        statusElement.textContent = "Der Browser hat das Löschen blockiert.";
+    ctx.fillStyle="#ffcb70";
+    ctx.beginPath();
+    ctx.arc((food.x+.5)*unit,(food.y+.5)*unit,unit*.34,0,Math.PI*2);
+    ctx.fill();
+    snake.forEach((part,index)=>{
+        ctx.fillStyle=index===0?"#a0ffd0":"#50ce91";
+        ctx.fillRect(part.x*unit+2,part.y*unit+2,unit-4,unit-4);
+    });
+    if(!running){
+        ctx.fillStyle="#06101dcc";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle="#f2f7ff";
+        ctx.textAlign="center";
+        ctx.font="bold 23px Arial";
+        ctx.fillText(ended?"Game Over":"Bereit?",canvas.width/2,canvas.height/2-5);
+        ctx.font="14px Arial";
+        ctx.fillStyle="#b7c8d8";
+        ctx.fillText(ended?"Neu starten und nochmal versuchen":"Spiel starten drücken",canvas.width/2,canvas.height/2+24);
+    }
+}
+function step(){
+    direction=nextDirection;
+    const head={x:snake[0].x+direction.x,y:snake[0].y+direction.y};
+    const ate=head.x===food.x&&head.y===food.y;
+    const body=ate?snake:snake.slice(0,-1);
+    if(head.x<0||head.y<0||head.x>=cells||head.y>=cells||body.some(part=>part.x===head.x&&part.y===head.y)){
+        endGame();
+        return;
+    }
+    snake.unshift(head);
+    if(ate){
+        score+=10;
+        scoreElement.textContent=score;
+        food=randomFood();
+    }else{
+        snake.pop();
+    }
+    draw();
+}
+function startGame(){
+    if(ended)resetGame();
+    if(running)return;
+    running=true;
+    startButton.textContent="Läuft …";
+    pauseButton.textContent="Pause";
+    clearInterval(timer);
+    timer=setInterval(step,115);
+    draw();
+}
+function endGame(){
+    clearInterval(timer);
+    timer=null;
+    running=false;
+    ended=true;
+    startButton.textContent="Nochmal spielen";
+    draw();
+}
+function togglePause(){
+    if(ended)return;
+    if(running){
+        clearInterval(timer);
+        timer=null;
+        running=false;
+        startButton.textContent="Weiter spielen";
+        pauseButton.textContent="Fortsetzen";
+    }else{
+        startGame();
+    }
+    draw();
+}
+function setDirection(x,y){
+    if(x===-direction.x&&y===-direction.y)return;
+    nextDirection={x,y};
+    if(!running&&!ended)draw();
+}
+document.addEventListener("keydown",event=>{
+    const keys={
+        ArrowUp:[0,-1],w:[0,-1],W:[0,-1],
+        ArrowDown:[0,1],s:[0,1],S:[0,1],
+        ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],
+        ArrowRight:[1,0],d:[1,0],D:[1,0]
+    };
+    if(keys[event.key]){
+        event.preventDefault();
+        setDirection(...keys[event.key]);
+    }else if(event.code==="Space"){
+        event.preventDefault();
+        togglePause();
     }
 });
-try {
-    const saved = localStorage.getItem(storageKey);
-    if (saved) {
-        const parsed = JSON.parse(saved);
-        render(parsed);
-        statusElement.textContent = "Zuletzt gespeicherter Messstand: " + new Date(parsed.savedAt).toLocaleString() + " · Aktualisierung läuft …";
-    }
-} catch {}
-collect();
+startButton.addEventListener("click",startGame);
+document.getElementById("restart").addEventListener("click",resetGame);
+pauseButton.addEventListener("click",togglePause);
+resetGame();
 </script>
 </body>
 </html>
