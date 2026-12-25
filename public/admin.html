@@ -20,12 +20,21 @@ button{border:1px solid #46536b;border-radius:9px;padding:11px 15px;background:#
 .entry h3{margin:0 0 8px;font-size:16px}
 .hidden{display:none}
 .status{min-height:22px;color:#b8c8e2}
+.chart{display:flex;align-items:flex-end;gap:7px;min-height:170px;padding:18px 8px 4px;border-bottom:1px solid #46536b;overflow-x:auto}
+.bar-column{flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:145px;gap:7px}
+.bar{width:min(100%,34px);min-height:3px;background:#6c9fe8;border-radius:6px 6px 0 0}
+.bar-count{font-size:12px;color:#e5edfb}
+.bar-date{font-size:10px;color:#aab4c8;white-space:nowrap;transform:rotate(-35deg);transform-origin:center top;margin-top:8px}
+.chart-empty{color:#aab4c8;font-size:13px;padding:20px 4px}
+.entry-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.entry-meta p{margin:4px 0}
+.note{font-size:12px;color:#91a2bf}
 </style>
 </head>
 <body>
 <main>
-<h1>Terminal – Kundenübersicht</h1>
-<p>Geschützter Admin-Bereich. Besuchsdaten werden nur nach Einwilligung erfasst. IP-Adresse und ungefähre Standortdaten erscheinen nur bei jeweils separater Zustimmung. Der Zugang wird ausschließlich mit dem geheimen Admin-Code freigeschaltet.</p>
+<h1>Terminal – Besuchsübersicht</h1>
+<p>Geschützter Admin-Bereich. Angezeigt werden ausschließlich Besuchszeitpunkte und Besuchszahlen von Besuchern, die der Besuchsstatistik zugestimmt haben.</p>
 <section class="panel" id="loginPanel">
 <h2>Anmeldung</h2>
 <label for="code">Admin-Zugangscode</label>
@@ -46,6 +55,29 @@ const loginStatus=document.getElementById("loginStatus");
 const statusElement=document.getElementById("status");
 const visitorsElement=document.getElementById("visitors");
 function node(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el}
+function makeChart(events){
+ const counts=new Map();
+ for(const event of events){
+  const date=new Date(event.visited_at);
+  if(Number.isNaN(date.getTime()))continue;
+  const key=date.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+  counts.set(key,(counts.get(key)||0)+1);
+ }
+ const entries=[...counts.entries()].slice(-14);
+ if(!entries.length)return node("div","Für diesen Besucher sind noch keine einzelnen Besuchszeitpunkte vorhanden.","chart-empty");
+ const chart=node("div","","chart");
+ const max=Math.max(...entries.map(([,count])=>count),1);
+ for(const [date,count] of entries){
+  const column=node("div","","bar-column");
+  column.title=date+": "+count+" Besuch(e)";
+  column.append(node("span",String(count),"bar-count"));
+  const bar=node("div","","bar");
+  bar.style.height=Math.max(3,Math.round(count/max*105))+"px";
+  column.append(bar,node("span",date,"bar-date"));
+  chart.append(column);
+ }
+ return chart;
+}
 async function load(){
  statusElement.textContent="Daten werden geladen …";
  const response=await fetch("/api/admin/data",{cache:"no-store"});
@@ -53,22 +85,25 @@ async function load(){
  if(!response.ok||!data.ok){if(response.status===401){dashboard.classList.add("hidden");loginPanel.classList.remove("hidden")}throw new Error(data.error||"Laden fehlgeschlagen")}
  loginPanel.classList.add("hidden");dashboard.classList.remove("hidden");
  document.getElementById("totals").replaceChildren(
-  ...[["Besucher",data.totals.visitors],["Besuche insgesamt",data.totals.visits],["IP-Freigaben",data.totals.ip_consented],["Standort-Freigaben",data.totals.location_consented]].map(([label,value])=>{const box=node("div","", "stat");box.append(node("span",label,"muted"),node("strong",String(value??0)));return box})
+  ...[["Besucher",data.totals.visitors],["Besuche insgesamt",data.totals.visits]].map(([label,value])=>{const box=node("div","", "stat");box.append(node("span",label,"muted"),node("strong",String(value??0)));return box})
  );
+ const byVisitor=new Map();
+ for(const event of data.events||[]){
+  if(!byVisitor.has(event.visitor_id))byVisitor.set(event.visitor_id,[]);
+  byVisitor.get(event.visitor_id).push(event);
+ }
  visitorsElement.replaceChildren();
  for(const visitor of data.visitors){
   const card=node("article","","entry");
-  card.append(node("h3","Besucherkennung: "+visitor.visitor_id));
-  card.append(node("p","Erster Besuch: "+visitor.first_seen));
-  card.append(node("p","Letzter Besuch: "+visitor.last_seen));
-  card.append(node("p","Besuche: "+visitor.visit_count));
-  card.append(node("p","IP-Adresse freigegeben: "+(visitor.ip_consent?"Ja":"Nein")));
-  card.append(node("p","Standort freigegeben: "+(visitor.location_consent?"Ja":"Nein")));
-  if(visitor.ip_consent) card.append(node("p","IP-Adresse: "+(visitor.ip_address||"Nicht verfügbar")));
-  if(visitor.location_consent){
-   let location={};try{location=JSON.parse(visitor.location_json||"{}")}catch{}
-   card.append(node("p","Standortdaten: "+Object.entries(location).map(([k,v])=>k+": "+(v??"–")).join(" · ")));
-  }
+  card.append(node("h3","Besucher "+visitor.visitor_id));
+  const meta=node("div","","entry-meta");
+  meta.append(node("p","Erster Besuch: "+new Date(visitor.first_seen).toLocaleString("de-DE")));
+  meta.append(node("p","Letzter Besuch: "+new Date(visitor.last_seen).toLocaleString("de-DE")));
+  meta.append(node("p","Besuche insgesamt: "+visitor.visit_count));
+  card.append(meta);
+  card.append(node("h3","Besuche pro Tag"));
+  card.append(makeChart(byVisitor.get(visitor.visitor_id)||[]));
+  card.append(node("p","Das Diagramm zeigt die einzelnen erfassten Besuche seit Aktivierung der Zeitaufzeichnung.","note"));
   visitorsElement.append(card);
  }
  statusElement.textContent="Aktualisiert.";
