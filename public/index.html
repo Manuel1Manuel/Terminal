@@ -109,11 +109,25 @@ async function collect() {
     }
     let cloudflare = {};
     try {
-        const response = await fetch("/api/info", { cache: "no-store" });
-        if (!response.ok) throw new Error("Serverantwort " + response.status);
-        cloudflare = await response.json();
-    } catch {
-        cloudflare.error = "Cloudflare-Informationen konnten nicht geladen werden";
+        const response = await fetch("/api/info", {
+            method: "GET",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+        });
+        cloudflare.apiStatus = response.status;
+        const body = await response.text();
+        let parsed;
+        try {
+            parsed = JSON.parse(body);
+        } catch {
+            throw new Error("Antwort ist kein JSON (HTTP " + response.status + "): " + body.slice(0, 180));
+        }
+        cloudflare = { ...parsed, apiStatus: response.status };
+        if (!response.ok || parsed.ok === false) {
+            throw new Error(parsed.error || "Serverantwort HTTP " + response.status);
+        }
+    } catch (error) {
+        cloudflare.error = error instanceof Error ? error.message : String(error);
     }
     let visitCount = 1;
     try {
@@ -162,6 +176,15 @@ async function collect() {
     const cf = cloudflare.cf || {};
     const serverGroups = [
         section("Vom Cloudflare-Server erkannte Verbindungsdaten", [
+            item("API-HTTP-Status", cloudflare.apiStatus),
+            item("Worker erkannt", cloudflare.worker),
+            item("API-Fehlerdiagnose", cloudflare.error),
+            item("IP-Header empfangen", cloudflare.received?.ip),
+            item("User-Agent-Header empfangen", cloudflare.received?.userAgent),
+            item("Sprach-Header empfangen", cloudflare.received?.acceptLanguage),
+            item("Cloudflare-Standortdaten empfangen", cloudflare.received?.cloudflareLocation),
+            item("Cloudflare-Verbindungsdaten empfangen", cloudflare.received?.cloudflareConnection),
+            item("Serverzeit", cloudflare.serverTime),
             item("Öffentliche IP-Adresse", cloudflare.ip),
             item("Land", cf.country),
             item("Region", cf.region),
