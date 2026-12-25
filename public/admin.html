@@ -25,7 +25,7 @@ button{border:1px solid #46536b;border-radius:9px;padding:11px 15px;background:#
 <body>
 <main>
 <h1>Terminal – Kundenübersicht</h1>
-<p>Geschützter Admin-Bereich. Besuchsdaten werden nur nach Einwilligung erfasst. IP-Adresse und ungefähre Standortdaten erscheinen nur bei zusätzlicher Zustimmung.</p>
+<p>Geschützter Admin-Bereich. Besuchsdaten werden nur nach Einwilligung erfasst. IP-Adresse und ungefähre Standortdaten erscheinen nur bei jeweils separater Zustimmung. Der Admin-Zugang ist zusätzlich auf freigegebene IP-Adressen beschränkt.</p>
 <section class="panel" id="loginPanel">
 <h2>Anmeldung</h2>
 <label for="code">Admin-Zugangscode</label>
@@ -53,7 +53,7 @@ async function load(){
  if(!response.ok||!data.ok){if(response.status===401){dashboard.classList.add("hidden");loginPanel.classList.remove("hidden")}throw new Error(data.error||"Laden fehlgeschlagen")}
  loginPanel.classList.add("hidden");dashboard.classList.remove("hidden");
  document.getElementById("totals").replaceChildren(
-  ...[["Besucher",data.totals.visitors],["Besuche insgesamt",data.totals.visits],["IP-/Standort-Einwilligungen",data.totals.location_consented]].map(([label,value])=>{const box=node("div","", "stat");box.append(node("span",label,"muted"),node("strong",String(value??0)));return box})
+  ...[["Besucher",data.totals.visitors],["Besuche insgesamt",data.totals.visits],["IP-Freigaben",data.totals.ip_consented],["Standort-Freigaben",data.totals.location_consented]].map(([label,value])=>{const box=node("div","", "stat");box.append(node("span",label,"muted"),node("strong",String(value??0)));return box})
  );
  visitorsElement.replaceChildren();
  for(const visitor of data.visitors){
@@ -62,9 +62,10 @@ async function load(){
   card.append(node("p","Erster Besuch: "+visitor.first_seen));
   card.append(node("p","Letzter Besuch: "+visitor.last_seen));
   card.append(node("p","Besuche: "+visitor.visit_count));
-  card.append(node("p","IP-/Standort-Einwilligung: "+(visitor.ip_location_consent?"Ja":"Nein")));
-  if(visitor.ip_location_consent){
-   card.append(node("p","IP-Adresse: "+(visitor.ip_address||"Nicht verfügbar")));
+  card.append(node("p","IP-Adresse freigegeben: "+(visitor.ip_consent?"Ja":"Nein")));
+  card.append(node("p","Standort freigegeben: "+(visitor.location_consent?"Ja":"Nein")));
+  if(visitor.ip_consent) card.append(node("p","IP-Adresse: "+(visitor.ip_address||"Nicht verfügbar")));
+  if(visitor.location_consent){
    let location={};try{location=JSON.parse(visitor.location_json||"{}")}catch{}
    card.append(node("p","Standortdaten: "+Object.entries(location).map(([k,v])=>k+": "+(v??"–")).join(" · ")));
   }
