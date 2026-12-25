@@ -105,7 +105,9 @@ async function load(){
   const meta=node("div","","entry-meta");
   meta.append(node("p","Erster Besuch: "+new Date(visitor.first_seen).toLocaleString("de-DE")));
   meta.append(node("p","Letzter Besuch: "+new Date(visitor.last_seen).toLocaleString("de-DE")));
-  meta.append(node("p","Besuche insgesamt: "+visitor.visit_count));\n  if(visitor.ip_consent&&visitor.ip_address)meta.append(node("p","IP-Adresse: "+visitor.ip_address));\n  else meta.append(node("p","IP-Adresse: nicht freigegeben"));
+  meta.append(node("p","Besuche insgesamt: "+visitor.visit_count));
+  if(visitor.ip_consent&&visitor.ip_address)meta.append(node("p","IP-Adresse: "+visitor.ip_address));
+  else meta.append(node("p","IP-Adresse: nicht freigegeben"));
   card.append(meta);
   card.append(node("h3","Besuche pro Tag"));
   card.append(makeChart(byVisitor.get(visitor.visitor_id)||[]));
