@@ -30,7 +30,7 @@ footer{padding:8px 2px 30px}
 <header>
 <h1>Was dein Browser preisgibt</h1>
 <p>Diese Seite zeigt Informationen, die dein Browser oder der Cloudflare-Server bei diesem Aufruf bereitstellt. Der letzte Messstand wird lokal in diesem Browser gespeichert.</p>
-<div class="actions">
+<section id="consent" style="margin:18px 0;padding:18px;background:#1c2230;border:1px solid #30394b;border-radius:16px"><h2>Freiwillige Datenerfassung</h2><p class="note">Ohne Zustimmung werden keine Besuchsdaten an das Terminal-Statistiksystem gesendet. Für IP-Adresse und ungefähre Standortdaten ist eine separate Zustimmung erforderlich. Cloudflare verarbeitet die IP-Adresse technisch bereits beim Seitenaufruf. Die Statistik-Einwilligung kann jederzeit hier widerrufen werden.</p><label style="display:block;margin:12px 0"><input id="analyticsConsent" type="checkbox"> Ich stimme der anonymisierten Besuchsstatistik (Besucherkennung und Besuchszahl) zu.</label><label style="display:block;margin:12px 0"><input id="ipConsent" type="checkbox"> Ich stimme zusätzlich der Speicherung meiner IP-Adresse und der ungefähren Cloudflare-Standortdaten zu.</label><button id="saveConsent" type="button">Einwilligung speichern</button><span id="consentStatus" class="status"></span></section><div class="actions">
 <button id="refresh">Daten aktualisieren</button>
 <button id="clear">Gespeicherte Daten löschen</button>
 </div>
@@ -42,6 +42,9 @@ footer{padding:8px 2px 30px}
 <script>
 const storageKey = "terminal_browser_info_snapshot";
 const visitKey = "terminal_website_visit_count";
+const visitorKey = "terminal_visitor_id";
+const analyticsKey = "terminal_analytics_consent";
+const ipConsentKey = "terminal_ip_location_consent";
 const sectionsElement = document.getElementById("sections");
 const statusElement = document.getElementById("status");
 
@@ -107,27 +110,27 @@ async function collect() {
             }
         }
     }
-    let cloudflare = {};
-    try {
-        const response = await fetch("/api/info", {
-            method: "GET",
-            cache: "no-store",
-            headers: { "Accept": "application/json" }
-        });
-        cloudflare.apiStatus = response.status;
-        const body = await response.text();
-        let parsed;
+    let cloudflare = { error: "Nicht an das Statistiksystem gesendet." };
+    const analyticsConsent = localStorage.getItem(analyticsKey) === "true";
+    const ipLocationConsent = localStorage.getItem(ipConsentKey) === "true";
+    if (analyticsConsent) {
         try {
-            parsed = JSON.parse(body);
-        } catch {
-            throw new Error("Antwort ist kein JSON (HTTP " + response.status + "): " + body.slice(0, 180));
+            let visitorId = localStorage.getItem(visitorKey);
+            if (!visitorId) {
+                visitorId = crypto.randomUUID();
+                localStorage.setItem(visitorKey, visitorId);
+            }
+            const response = await fetch("/api/collect", {
+                method: "POST",
+                cache: "no-store",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({ visitorId, analyticsConsent: true, ipLocationConsent })
+            });
+            const result = await response.json();
+            cloudflare = { apiStatus: response.status, error: response.ok ? null : result.error, visitCount: result.visitCount };
+        } catch (error) {
+            cloudflare.error = error instanceof Error ? error.message : String(error);
         }
-        cloudflare = { ...parsed, apiStatus: response.status };
-        if (!response.ok || parsed.ok === false) {
-            throw new Error(parsed.error || "Serverantwort HTTP " + response.status);
-        }
-    } catch (error) {
-        cloudflare.error = error instanceof Error ? error.message : String(error);
     }
     let visitCount = 1;
     try {
@@ -176,31 +179,32 @@ async function collect() {
     const cf = cloudflare.cf || {};
     const serverGroups = [
         section("Vom Cloudflare-Server erkannte Verbindungsdaten", [
-            item("API-HTTP-Status", cloudflare.apiStatus),
+            item("Statistik-API-HTTP-Status", cloudflare.apiStatus),
+            item("Serverseitige Besuchszahl", cloudflare.visitCount),
             item("Worker erkannt", cloudflare.worker),
-            item("API-Fehlerdiagnose", cloudflare.error),
+            item("API-Status", cloudflare.error || "OK"),
             item("IP-Header empfangen", cloudflare.received?.ip),
             item("User-Agent-Header empfangen", cloudflare.received?.userAgent),
             item("Sprach-Header empfangen", cloudflare.received?.acceptLanguage),
             item("Cloudflare-Standortdaten empfangen", cloudflare.received?.cloudflareLocation),
             item("Cloudflare-Verbindungsdaten empfangen", cloudflare.received?.cloudflareConnection),
             item("Serverzeit", cloudflare.serverTime),
-            item("Öffentliche IP-Adresse", cloudflare.ip),
-            item("Land", cf.country),
-            item("Region", cf.region),
-            item("Region-Code", cf.regionCode),
-            item("Stadt (ungefähr)", cf.city),
-            item("Postleitzahl (ungefähr)", cf.postalCode),
-            item("Zeitzone", cf.timezone),
-            item("Breitengrad (IP-Schätzung)", cf.latitude),
-            item("Längengrad (IP-Schätzung)", cf.longitude),
-            item("Netzwerk-ASN", cf.asn),
-            item("Netzwerkorganisation", cf.asOrganization),
+            item("IP-Adresse", analyticsConsent && ipLocationConsent ? "Wird ausschließlich serverseitig gespeichert" : "Nicht durch das Statistiksystem gespeichert"),
+            item("Land", analyticsConsent && ipLocationConsent ? cf.country : "Nur bei Zustimmung gespeichert"),
+            item("Region", analyticsConsent && ipLocationConsent ? cf.region : "Nur bei Zustimmung gespeichert"),
+            item("Region-Code", analyticsConsent && ipLocationConsent ? cf.regionCode : "Nur bei Zustimmung gespeichert"),
+            item("Stadt (ungefähr)", analyticsConsent && ipLocationConsent ? cf.city : "Nur bei Zustimmung gespeichert"),
+            item("Postleitzahl (ungefähr)", analyticsConsent && ipLocationConsent ? cf.postalCode : "Nur bei Zustimmung gespeichert"),
+            item("Zeitzone", analyticsConsent && ipLocationConsent ? cf.timezone : "Nur bei Zustimmung gespeichert"),
+            item("Breitengrad (IP-Schätzung)", analyticsConsent && ipLocationConsent ? cf.latitude : "Nur bei Zustimmung gespeichert"),
+            item("Längengrad (IP-Schätzung)", analyticsConsent && ipLocationConsent ? cf.longitude : "Nur bei Zustimmung gespeichert"),
+            item("Netzwerk-ASN", analyticsConsent && ipLocationConsent ? cf.asn : "Nur bei Zustimmung gespeichert"),
+            item("Netzwerkorganisation", analyticsConsent && ipLocationConsent ? cf.asOrganization : "Nur bei Zustimmung gespeichert"),
             item("Cloudflare-Rechenzentrum", cf.colo),
             item("HTTP-Protokoll", cloudflare.httpProtocol),
             item("TLS-Version", cloudflare.tlsVersion),
-            item("User-Agent laut Server", cloudflare.userAgent),
-            item("Sprache laut Server", cloudflare.acceptLanguage)
+            item("User-Agent laut Server", "Wird nicht in der Statistikdatenbank gespeichert"),
+            item("Sprache laut Server", "Wird nicht in der Statistikdatenbank gespeichert")
         ])
     ];
     const data = {
@@ -217,6 +221,19 @@ async function collect() {
 }
 
 document.getElementById("refresh").addEventListener("click", collect);
+document.getElementById("analyticsConsent").checked = localStorage.getItem(analyticsKey) === "true";
+document.getElementById("ipConsent").checked = localStorage.getItem(ipConsentKey) === "true";
+document.getElementById("saveConsent").addEventListener("click", async () => {
+    const analytics = document.getElementById("analyticsConsent").checked;
+    const ip = analytics && document.getElementById("ipConsent").checked;
+    localStorage.setItem(analyticsKey, String(analytics));
+    localStorage.setItem(ipConsentKey, String(ip));
+    if (!analytics) {
+        try { localStorage.removeItem(visitorKey); } catch {}
+    }
+    document.getElementById("consentStatus").textContent = analytics ? "Einwilligung gespeichert." : "Einwilligung widerrufen.";
+    await collect();
+});
 document.getElementById("clear").addEventListener("click", () => {
     try {
         localStorage.removeItem(storageKey);
