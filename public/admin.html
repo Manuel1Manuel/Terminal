@@ -110,6 +110,43 @@ async function load(){
   card.append(node("h3","Besuche pro Tag"));
   card.append(makeChart(byVisitor.get(visitor.visitor_id)||[]));
   card.append(node("p","Das Diagramm zeigt die einzelnen erfassten Besuche seit Aktivierung der Zeitaufzeichnung.","note"));
+  const presenceButton=node("button","Aktivitätsverlauf anzeigen");
+  const detail=node("section","","detail");
+  const presenceEvents=(data.presenceEvents||[]).filter(event=>event.visitor_id===visitor.visitor_id).sort((x,y)=>new Date(x.changed_at)-new Date(y.changed_at));
+  const latestPresence=presenceEvents[presenceEvents.length-1];
+  const currentlyActive=Boolean(latestPresence&&latestPresence.status===1&&Date.now()-new Date(latestPresence.changed_at).getTime()<45000);
+  detail.append(node("p",currentlyActive?"Status: HIGH – zuletzt aktiv":"Status: LOW – derzeit nicht aktiv",currentlyActive?"online":"offline"));
+  detail.append(node("p","Aktivitätsverlauf: 1 = High, 0 = Low"));
+  const zoom=node("div","","zoom");
+  zoom.append(node("label","Zeitraum:"));
+  const range=document.createElement("input");range.type="range";range.min="1";range.max="168";range.value="24";
+  const rangeLabel=node("span","Letzte 24 Stunden");
+  zoom.append(range,rangeLabel);
+  const graph=document.createElement("canvas");graph.width=1000;graph.height=260;
+  detail.append(zoom,graph,node("p","Ein fehlendes Lebenszeichen wird nach 45 Sekunden als Low gewertet. Beim Schließen kann die Meldung verspätet eintreffen.","note"));
+  function renderPresence(){
+   const hours=Number(range.value),end=Date.now(),start=end-hours*3600000;
+   rangeLabel.textContent="Letzte "+hours+" Stunden";
+   const points=presenceEvents.filter(event=>new Date(event.changed_at).getTime()>=start&&new Date(event.changed_at).getTime()<=end);
+   const c=graph.getContext("2d");c.clearRect(0,0,graph.width,graph.height);
+   const left=65,right=20,top=20,bottom=45,w=graph.width-left-right,h=graph.height-top-bottom;
+   c.strokeStyle="#52627b";c.lineWidth=1;c.font="14px Arial";c.fillStyle="#d8e2f2";
+   for(let n=0;n<=1;n++){const yy=top+h-n*h;c.beginPath();c.moveTo(left,yy);c.lineTo(graph.width-right,yy);c.stroke();c.fillText(String(n),25,yy+5)}
+   const x=t=>left+(t-start)/(end-start)*w,y=v=>top+h-v*h;
+   c.strokeStyle="#75f0b2";c.lineWidth=3;c.beginPath();let state=0,started=false;
+   c.moveTo(x(start),y(state));started=true;
+   for(const event of points){const t=new Date(event.changed_at).getTime(),next=Number(event.status);c.lineTo(x(t),y(state));state=next;c.lineTo(x(t),y(state))}
+   const last=points[points.length-1];
+   if(last&&Number(last.status)===1){
+    const staleAt=new Date(last.changed_at).getTime()+45000;
+    if(staleAt<end){c.lineTo(x(Math.max(start,staleAt)),y(0));state=0}
+   }
+   c.lineTo(x(end),y(state));c.stroke();
+   c.fillStyle="#aab4c8";c.fillText(new Date(start).toLocaleString("de-DE"),left,graph.height-15);c.fillText(new Date(end).toLocaleTimeString("de-DE"),graph.width-right-90,graph.height-15);
+  }
+  range.addEventListener("input",renderPresence);
+  presenceButton.addEventListener("click",()=>{detail.classList.toggle("open");presenceButton.textContent=detail.classList.contains("open")?"Aktivitätsverlauf ausblenden":"Aktivitätsverlauf anzeigen";if(detail.classList.contains("open"))renderPresence()});
+  card.append(presenceButton,detail);
   visitorsElement.append(card);
  }
  statusElement.textContent="Aktualisiert.";
