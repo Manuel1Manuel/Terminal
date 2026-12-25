@@ -80,6 +80,7 @@ footer button{border:0;background:none;color:#aabbd4;text-decoration:underline;t
 <label class="choice"><input type="checkbox" id="analyticsChoice"><span><strong>Besuchsstatistik</strong><small>Speichert eine zufällige Browserkennung sowie Zeitpunkt und Häufigkeit deiner Besuche.</small></span></label>
 <label class="choice"><input type="checkbox" id="ipChoice" disabled><span><strong>IP-Adresse</strong><small>Erlaubt zusätzlich die Speicherung deiner IP-Adresse im Statistiksystem.</small></span></label>
 <label class="choice"><input type="checkbox" id="locationChoice" disabled><span><strong>Ungefährer Standort</strong><small>Erlaubt zusätzlich die Speicherung ungefährer Standortdaten, die Cloudflare aus der IP-Adresse ableitet.</small></span></label>
+<label class="choice"><input type="checkbox" id="presenceChoice"><span><strong>Aktivitätsverlauf (High/Low)</strong><small>Speichert Zeitpunkte, zu denen diese Website im Browser aktiv oder inaktiv ist. Beim Schließen kann die Erkennung verzögert sein.</small></span></label>
 <div class="modal-actions"><button class="cookie-button primary wide" id="saveSettings">Auswahl speichern</button><button class="cookie-button secondary wide" id="backChoices">Zurück</button></div>
 </div>
 <p class="modal-note">Cloudflare verarbeitet deine IP-Adresse technisch bereits, wenn dein Browser eine Verbindung zu dieser Website herstellt. Die Auswahl hier steuert, ob die Terminal-Statistik zusätzliche Daten in ihrer Datenbank speichert. Eine Zustimmung ist freiwillig.</p>
@@ -93,14 +94,11 @@ const visitorKey="terminal_visitor_id";
 const consentKey="terminal_consent_choice_v3";
 const presenceKey="terminal_presence_consent";
 let presenceTimer=null;
-const presenceKey="terminal_presence_consent";
-let presenceTimer=null;
 const modal=document.getElementById("consentModal");
 const settings=document.getElementById("settings");
 const analyticsChoice=document.getElementById("analyticsChoice");
 const ipChoice=document.getElementById("ipChoice");
 const locationChoice=document.getElementById("locationChoice");
-const presenceChoice=document.getElementById("presenceChoice");
 const presenceChoice=document.getElementById("presenceChoice");
 
 function readChoice(){
@@ -114,7 +112,6 @@ function syncChoices(){
     analyticsChoice.checked=localStorage.getItem(analyticsKey)==="true";
     ipChoice.checked=localStorage.getItem(ipKey)==="true";
     locationChoice.checked=localStorage.getItem(locationKey)==="true";
-    presenceChoice.checked=localStorage.getItem(presenceKey)==="true";
     presenceChoice.checked=localStorage.getItem(presenceKey)==="true";
     updateOptionalChoices();
 }
@@ -139,7 +136,6 @@ function saveChoice(analytics,ip,location,presence){
     localStorage.setItem(analyticsKey,String(analytics));
     localStorage.setItem(ipKey,String(ip));
     localStorage.setItem(locationKey,String(location));
-    localStorage.setItem(presenceKey,String(analytics&&Boolean(presence)));
     localStorage.setItem(presenceKey,String(analytics&&Boolean(presence)));
     localStorage.setItem(consentKey,JSON.stringify({
         version:3,
