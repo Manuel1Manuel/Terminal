@@ -215,7 +215,8 @@ async function adminData(request, env) {
   if (!(await validSession(request, env.ADMIN_CODE))) return json({ ok: false, error: "Nicht angemeldet." }, 401);
   try {
     const result = await env.DB.prepare(`
-      SELECT visitor_id, first_seen, last_seen, visit_count, ip_address, ip_consent
+      SELECT visitor_id, first_seen, last_seen, visit_count, ip_address, ip_consent,
+             location_json, location_consent
       FROM visitors
       ORDER BY last_seen DESC
       LIMIT 500
