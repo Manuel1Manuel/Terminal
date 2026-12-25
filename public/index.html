@@ -90,24 +90,24 @@ const analyticsKey="terminal_analytics_consent";
 const ipKey="terminal_ip_location_consent";
 const locationKey="terminal_location_consent";
 const visitorKey="terminal_visitor_id";
-const consentKey="terminal_consent_choice_v2";
+const consentKey="terminal_consent_choice_v3";\nconst presenceKey="terminal_presence_consent";\nlet presenceTimer=null;
 const modal=document.getElementById("consentModal");
 const settings=document.getElementById("settings");
 const analyticsChoice=document.getElementById("analyticsChoice");
 const ipChoice=document.getElementById("ipChoice");
-const locationChoice=document.getElementById("locationChoice");
+const locationChoice=document.getElementById("locationChoice");\nconst presenceChoice=document.getElementById("presenceChoice");
 
 function readChoice(){
     try{
         const saved=JSON.parse(localStorage.getItem(consentKey)||"null");
-        if(saved&&saved.version===2)return saved;
+        if(saved&&saved.version===3)return saved;
     }catch{}
     return null;
 }
 function syncChoices(){
     analyticsChoice.checked=localStorage.getItem(analyticsKey)==="true";
     ipChoice.checked=localStorage.getItem(ipKey)==="true";
-    locationChoice.checked=localStorage.getItem(locationKey)==="true";
+    locationChoice.checked=localStorage.getItem(locationKey)==="true";\n    presenceChoice.checked=localStorage.getItem(presenceKey)==="true";
     updateOptionalChoices();
 }
 function updateOptionalChoices(){
@@ -124,13 +124,13 @@ function showModal(){
     document.getElementById("mainActions").hidden=false;
     modal.hidden=false;
 }
-function saveChoice(analytics,ip,location){
+function saveChoice(analytics,ip,location,presence){
     analytics=Boolean(analytics);
     ip=analytics&&Boolean(ip);
     location=analytics&&Boolean(location);
     localStorage.setItem(analyticsKey,String(analytics));
     localStorage.setItem(ipKey,String(ip));
-    localStorage.setItem(locationKey,String(location));
+    localStorage.setItem(locationKey,String(location));\n    localStorage.setItem(presenceKey,String(analytics&&Boolean(presence)));
     localStorage.setItem(consentKey,JSON.stringify({
         version:2,
         analytics,
@@ -139,10 +139,10 @@ function saveChoice(analytics,ip,location){
         savedAt:new Date().toISOString()
     }));
     modal.hidden=true;
-    if(analytics)sendVisit(ip,location);
+    if(analytics)sendVisit(ip,location,presence);
     else withdrawVisit();
 }
-async function sendVisit(ip,location){
+async function sendVisit(ip,location,presence){
     try{
         let visitorId=localStorage.getItem(visitorKey);
         if(!visitorId){
@@ -171,8 +171,8 @@ async function withdrawVisit(){
         localStorage.removeItem(visitorKey);
     }catch{}
 }
-document.getElementById("acceptAll").addEventListener("click",()=>saveChoice(true,true,true));
-document.getElementById("rejectAll").addEventListener("click",()=>saveChoice(false,false,false));
+document.getElementById("acceptAll").addEventListener("click",()=>saveChoice(true,true,true,true));
+document.getElementById("rejectAll").addEventListener("click",()=>saveChoice(false,false,false,false));
 document.getElementById("showSettings").addEventListener("click",()=>{
     syncChoices();
     settings.hidden=false;
@@ -183,14 +183,14 @@ document.getElementById("backChoices").addEventListener("click",()=>{
     document.getElementById("mainActions").hidden=false;
 });
 analyticsChoice.addEventListener("change",updateOptionalChoices);
-document.getElementById("saveSettings").addEventListener("click",()=>saveChoice(analyticsChoice.checked,ipChoice.checked,locationChoice.checked));
+document.getElementById("saveSettings").addEventListener("click",()=>saveChoice(analyticsChoice.checked,ipChoice.checked,locationChoice.checked,presenceChoice.checked));
 document.getElementById("openPrivacy").addEventListener("click",showModal);
 const existingChoice=readChoice();
 if(existingChoice){
     localStorage.setItem(analyticsKey,String(Boolean(existingChoice.analytics)));
     localStorage.setItem(ipKey,String(Boolean(existingChoice.analytics&&existingChoice.ip)));
     localStorage.setItem(locationKey,String(Boolean(existingChoice.analytics&&existingChoice.location)));
-    if(existingChoice.analytics)sendVisit(Boolean(existingChoice.ip),Boolean(existingChoice.location));
+    if(existingChoice.analytics)sendVisit(Boolean(existingChoice.ip),Boolean(existingChoice.location),Boolean(existingChoice.presence));
 }else{
     showModal();
 }
