@@ -1,6 +1,6 @@
 # Terminal – Einrichtung der Statistik
 
-Die Statistik ist erst aktiv, wenn die D1-Datenbank und die beiden Worker-Secrets eingerichtet und die Migration angewendet wurden.
+Die Statistik ist erst aktiv, wenn die D1-Datenbank und die drei Worker-Secrets eingerichtet und die Migration angewendet wurden.
 
 ## 1. D1-Datenbank erstellen
 
@@ -23,7 +23,7 @@ Im Projektverzeichnis ausführen:
 npx wrangler d1 migrations apply terminal-analytics --remote
 ```
 
-Dadurch werden Besucherstatistik und Login-Sperre angelegt.
+Dadurch werden Besucherstatistik und Login-Sperre angelegt. Die Migration `0002_separate_ip_location_consent.sql` ergänzt getrennte Felder für IP- und Standortfreigabe.
 
 ## 3. Drei Worker-Secrets setzen
 
@@ -35,7 +35,7 @@ npx wrangler secret put ADMIN_SESSION_SECRET
 npx wrangler secret put ADMIN_IPS
 ```
 
-Bei jeder Eingabe fragt Wrangler den geheimen Wert ab. Für `ADMIN_SESSION_SECRET` verwende einen langen zufälligen Wert. Für `ADMIN_IPS` gib deine erlaubte öffentliche IPv4- und IPv6-Adresse als einen Wert ein, durch Komma getrennt. Die Werte werden nur als Cloudflare-Secret gespeichert und nicht in GitHub eingetragen. Cloudflare prüft die anfragende IP serverseitig über `CF-Connecting-IP`. Wenn sich eine Adresse ändert, muss das Secret aktualisiert werden. Speichere beide Werte nicht in HTML, JavaScript, GitHub-Dateien oder öffentlichen Variablen.
+Bei jeder Eingabe fragt Wrangler den geheimen Wert ab. Für `ADMIN_SESSION_SECRET` verwende einen langen zufälligen Wert. Für `ADMIN_IPS` gib deine erlaubte öffentliche IPv4- und IPv6-Adresse als einen Wert ein, durch Komma getrennt. Die Werte werden nur als Cloudflare-Secret gespeichert und nicht in GitHub eingetragen. Cloudflare prüft die anfragende IP serverseitig über `CF-Connecting-IP`. Wenn sich eine Adresse ändert, muss das Secret aktualisiert werden. Speichere keinen dieser drei Werte in HTML, JavaScript, GitHub-Dateien oder öffentlichen Variablen.
 
 ## 4. Deployen
 
