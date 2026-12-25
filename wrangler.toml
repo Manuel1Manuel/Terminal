@@ -8,4 +8,4 @@ binding = "ASSETS"
 run_worker_first = ["/api/*"]
 
 [secrets]
-required = ["ADMIN_CODE", "ADMIN_SESSION_SECRET"]
+required = ["ADMIN_CODE", "ADMIN_SESSION_SECRET", "ADMIN_IPS"]
