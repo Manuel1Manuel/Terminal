@@ -132,6 +132,20 @@ async function load(){
   meta.append(node("p","Erster Besuch: "+new Date(visitor.first_seen).toLocaleString("de-DE")));
   meta.append(node("p","Letzter Besuch: "+new Date(visitor.last_seen).toLocaleString("de-DE")));
   meta.append(node("p",visitor.ip_consent&&visitor.ip_address?"IP-Adresse: "+visitor.ip_address:"IP-Adresse: nicht freigegeben"));
+  if(visitor.location_consent&&visitor.location_json){
+   try{
+    const location=JSON.parse(visitor.location_json);
+    const locationTitle=node("p","Standortdaten freigegeben:","status high");
+    meta.append(locationTitle);
+    const locationFields=[
+     ["Land",location.country],["Region",location.region],["Stadt",location.city],
+     ["Postleitzahl",location.postalCode],["Zeitzone",location.timezone],
+     ["Breitengrad",location.latitude],["Längengrad",location.longitude],
+     ["Netzwerk-ASN",location.asn],["Netzwerkanbieter",location.asOrganization]
+    ];
+    for(const [label,value] of locationFields)if(value!==null&&value!==undefined&&value!=="")meta.append(node("p",label+": "+value));
+   }catch{meta.append(node("p","Standortdaten konnten nicht gelesen werden."))}
+  }else meta.append(node("p","Standort: nicht freigegeben"));
   card.append(meta);
   const events=(data.presenceEvents||[]).filter(e=>e.visitor_id===visitor.visitor_id);
   const latest=events.slice().sort((a,b)=>new Date(b.changed_at)-new Date(a.changed_at))[0];
