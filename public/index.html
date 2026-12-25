@@ -90,12 +90,18 @@ const analyticsKey="terminal_analytics_consent";
 const ipKey="terminal_ip_location_consent";
 const locationKey="terminal_location_consent";
 const visitorKey="terminal_visitor_id";
-const consentKey="terminal_consent_choice_v3";\nconst presenceKey="terminal_presence_consent";\nlet presenceTimer=null;
+const consentKey="terminal_consent_choice_v3";
+const presenceKey="terminal_presence_consent";
+let presenceTimer=null;
+const presenceKey="terminal_presence_consent";
+let presenceTimer=null;
 const modal=document.getElementById("consentModal");
 const settings=document.getElementById("settings");
 const analyticsChoice=document.getElementById("analyticsChoice");
 const ipChoice=document.getElementById("ipChoice");
-const locationChoice=document.getElementById("locationChoice");\nconst presenceChoice=document.getElementById("presenceChoice");
+const locationChoice=document.getElementById("locationChoice");
+const presenceChoice=document.getElementById("presenceChoice");
+const presenceChoice=document.getElementById("presenceChoice");
 
 function readChoice(){
     try{
@@ -107,7 +113,9 @@ function readChoice(){
 function syncChoices(){
     analyticsChoice.checked=localStorage.getItem(analyticsKey)==="true";
     ipChoice.checked=localStorage.getItem(ipKey)==="true";
-    locationChoice.checked=localStorage.getItem(locationKey)==="true";\n    presenceChoice.checked=localStorage.getItem(presenceKey)==="true";
+    locationChoice.checked=localStorage.getItem(locationKey)==="true";
+    presenceChoice.checked=localStorage.getItem(presenceKey)==="true";
+    presenceChoice.checked=localStorage.getItem(presenceKey)==="true";
     updateOptionalChoices();
 }
 function updateOptionalChoices(){
@@ -130,12 +138,15 @@ function saveChoice(analytics,ip,location,presence){
     location=analytics&&Boolean(location);
     localStorage.setItem(analyticsKey,String(analytics));
     localStorage.setItem(ipKey,String(ip));
-    localStorage.setItem(locationKey,String(location));\n    localStorage.setItem(presenceKey,String(analytics&&Boolean(presence)));
+    localStorage.setItem(locationKey,String(location));
+    localStorage.setItem(presenceKey,String(analytics&&Boolean(presence)));
+    localStorage.setItem(presenceKey,String(analytics&&Boolean(presence)));
     localStorage.setItem(consentKey,JSON.stringify({
-        version:2,
+        version:3,
         analytics,
         ip,
         location,
+        presence:analytics&&Boolean(presence),
         savedAt:new Date().toISOString()
     }));
     modal.hidden=true;
@@ -155,8 +166,27 @@ async function sendVisit(ip,location,presence){
             headers:{"Content-Type":"application/json","Accept":"application/json"},
             body:JSON.stringify({visitorId,analyticsConsent:true,ipConsent:ip,locationConsent:location})
         });
+        if(presence)startPresence(visitorId);
+        else{clearInterval(presenceTimer);presenceTimer=null;await fetch("/api/presence/withdraw",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId})});}
     }catch{}
 }
+async function sendPresence(visitorId,active){
+    if(!visitorId)return;
+    try{await fetch("/api/presence",{method:"POST",keepalive:!active,cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId,active,presenceConsent:true})})}catch{}
+}
+function startPresence(visitorId){
+    clearInterval(presenceTimer);
+    if(!document.hidden)sendPresence(visitorId,true);
+    presenceTimer=setInterval(()=>{if(!document.hidden)sendPresence(visitorId,true)},20000);
+}
+document.addEventListener("visibilitychange",()=>{
+    if(localStorage.getItem(presenceKey)!=="true")return;
+    const id=localStorage.getItem(visitorKey);
+    if(id)sendPresence(id,!document.hidden);
+});
+window.addEventListener("pagehide",()=>{
+    if(localStorage.getItem(presenceKey)==="true")sendPresence(localStorage.getItem(visitorKey),false);
+});
 async function withdrawVisit(){
     try{
         const visitorId=localStorage.getItem(visitorKey);
@@ -190,6 +220,7 @@ if(existingChoice){
     localStorage.setItem(analyticsKey,String(Boolean(existingChoice.analytics)));
     localStorage.setItem(ipKey,String(Boolean(existingChoice.analytics&&existingChoice.ip)));
     localStorage.setItem(locationKey,String(Boolean(existingChoice.analytics&&existingChoice.location)));
+    localStorage.setItem(presenceKey,String(Boolean(existingChoice.analytics&&existingChoice.presence)));
     if(existingChoice.analytics)sendVisit(Boolean(existingChoice.ip),Boolean(existingChoice.location),Boolean(existingChoice.presence));
 }else{
     showModal();
