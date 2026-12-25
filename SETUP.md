@@ -43,6 +43,7 @@ Das Admin-Dashboard liegt unter `/admin.html`. Auf der Hauptseite wird **Admin**
 ## Was gespeichert wird
 
 - Nur bei Statistik-Einwilligung: zufällige Browserkennung, erster/letzter Besuch, Besuchszahl und einzelne Besuchszeitpunkte. Das Admin-Dashboard zeigt daraus pro Besucher ein Tagesdiagramm.
+- Die Auswahl wird nach ausdrücklicher Bestätigung im jeweiligen Browserprofil gespeichert und bei weiteren Besuchen nicht erneut abgefragt. Über **Datenschutzeinstellungen ändern oder widerrufen** kann sie geändert werden. Die Kennung gilt nur für dieses Browserprofil, nicht für alle Geräte mit derselben IP-Adresse.
 - Nur bei zusätzlicher IP-Freigabe: IP-Adresse.
 - Nur bei zusätzlicher Standortfreigabe: ungefähre Cloudflare-Standortdaten.
 
