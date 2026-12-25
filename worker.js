@@ -82,21 +82,6 @@ function cookie(value, maxAge) {
   return SESSION_COOKIE + "=" + value + "; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
 }
 
-function ipHashInput(request) {
-  return request.headers.get("cf-connecting-ip") || "unknown";
-}
-
-function isAdminIp(request, env) {
-  const ip = (request.headers.get("cf-connecting-ip") || "").trim();
-  if (!ip || !env.ADMIN_IPS) return false;
-  const allowed = env.ADMIN_IPS.split(/[,;]+/).map(value => value.trim()).filter(Boolean);
-  return allowed.some(value => constantTimeEqual(ip, value));
-}
-
-async function hash(value) {
-  return base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
-}
-
 async function collect(request, env) {
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "POST" });
   if (!env.DB) return json({ ok: false, error: "Datenbank ist noch nicht eingerichtet." }, 503);
@@ -166,16 +151,9 @@ async function withdraw(request, env) {
 }
 
 async function adminLogin(request, env) {
-  if (!isAdminIp(request, env)) return json({ ok: false, error: "Dieses Netzwerk ist nicht als Admin-Netzwerk freigegeben." }, 403);
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "POST" });
   if (!sameOrigin(request)) return json({ ok: false, error: "Ungültige Herkunft." }, 403);
-  if (!env.ADMIN_CODE || !env.ADMIN_SESSION_SECRET || !env.DB) return json({ ok: false, error: "Admin-Secrets oder Datenbank sind nicht eingerichtet." }, 503);
-  const ipKey = await hash(ipHashInput(request));
-  const nowSeconds = Math.floor(Date.now() / 1000);
-  const attempt = await env.DB.prepare("SELECT attempts, window_start FROM admin_login_attempts WHERE ip_hash = ?").bind(ipKey).first();
-  if (attempt && attempt.window_start > nowSeconds - 900 && attempt.attempts >= 8) {
-    return json({ ok: false, error: "Zu viele Versuche. Bitte warte 15 Minuten." }, 429);
-  }
+  if (!env.ADMIN_CODE || !env.DB) return json({ ok: false, error: "Admin-Code oder Datenbank ist nicht eingerichtet." }, 503);
   let body;
   try {
     body = await request.json();
@@ -183,29 +161,18 @@ async function adminLogin(request, env) {
     return json({ ok: false, error: "Ungültige Anfrage." }, 400);
   }
   if (!constantTimeEqual(body.code || "", env.ADMIN_CODE)) {
-    await env.DB.prepare(`
-      INSERT INTO admin_login_attempts (ip_hash, attempts, window_start)
-      VALUES (?, 1, ?)
-      ON CONFLICT(ip_hash) DO UPDATE SET
-        attempts = CASE WHEN admin_login_attempts.window_start > excluded.window_start - 900
-          THEN admin_login_attempts.attempts + 1 ELSE 1 END,
-        window_start = CASE WHEN admin_login_attempts.window_start > excluded.window_start - 900
-          THEN admin_login_attempts.window_start ELSE excluded.window_start END
-    `).bind(ipKey, nowSeconds).run();
     return json({ ok: false, error: "Zugangscode falsch." }, 401);
   }
-  await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash = ?").bind(ipKey).run();
-  const token = await createSession(env.ADMIN_SESSION_SECRET);
+  const token = await createSession(env.ADMIN_CODE);
   return json({ ok: true }, 200, {
     "Set-Cookie": cookie(token, SESSION_SECONDS)
   });
 }
 
 async function adminData(request, env) {
-  if (!isAdminIp(request, env)) return json({ ok: false, error: "Dieses Netzwerk ist nicht als Admin-Netzwerk freigegeben." }, 403);
   if (request.method !== "GET") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "GET" });
-  if (!env.DB || !env.ADMIN_SESSION_SECRET) return json({ ok: false, error: "Admin-System ist nicht eingerichtet." }, 503);
-  if (!(await validSession(request, env.ADMIN_SESSION_SECRET))) return json({ ok: false, error: "Nicht angemeldet." }, 401);
+  if (!env.DB || !env.ADMIN_CODE) return json({ ok: false, error: "Admin-System ist nicht eingerichtet." }, 503);
+  if (!(await validSession(request, env.ADMIN_CODE))) return json({ ok: false, error: "Nicht angemeldet." }, 401);
   try {
     const result = await env.DB.prepare(`
       SELECT visitor_id, first_seen, last_seen, visit_count,
@@ -232,7 +199,7 @@ export default {
 
     if (url.pathname === "/api/role") {
       if (request.method !== "GET") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "GET" });
-      return json({ ok: true, role: isAdminIp(request, env) ? "Admin" : "User" });
+      return json({ ok: true, role: env.ADMIN_CODE && await validSession(request, env.ADMIN_CODE) ? "Admin" : "User" });
     }
 
     if (url.pathname === "/api/collect") {
@@ -247,7 +214,6 @@ export default {
     if (url.pathname === "/api/admin/data") return adminData(request, env);
 
     if (url.pathname === "/api/admin/logout") {
-      if (!isAdminIp(request, env)) return json({ ok: false, error: "Dieses Netzwerk ist nicht als Admin-Netzwerk freigegeben." }, 403);
       if (request.method !== "POST" || !sameOrigin(request)) return json({ ok: false, error: "Ungültige Anfrage." }, 403);
       return json({ ok: true }, 200, {
         "Set-Cookie": cookie("", 0)
