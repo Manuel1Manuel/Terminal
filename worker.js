@@ -135,6 +135,30 @@ async function collect(request, env) {
 }
 
 
+async function presence(request, env) {
+  if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "POST" });
+  if (!sameOrigin(request)) return json({ ok: false, error: "Ungültige Herkunft." }, 403);
+  if (!env.DB) return json({ ok: false, error: "Datenbank ist nicht eingerichtet." }, 503);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: "Ungültige Anfrage." }, 400); }
+  const visitorId = typeof body.visitorId === "string" && /^[a-f0-9-]{36}$/i.test(body.visitorId) ? body.visitorId : null;
+  if (!visitorId || body.presenceConsent !== true || typeof body.active !== "boolean") return json({ ok: false, error: "Ungültige Aktivitätsmeldung." }, 400);
+  const exists = await env.DB.prepare("SELECT visitor_id FROM visitors WHERE visitor_id = ? AND analytics_consent = 1").bind(visitorId).first();
+  if (!exists) return json({ ok: false, error: "Besucher nicht gefunden." }, 404);
+  const now = new Date().toISOString();
+  try {
+    const latest = await env.DB.prepare("SELECT status, changed_at FROM visitor_presence_events WHERE visitor_id = ? ORDER BY changed_at DESC LIMIT 1").bind(visitorId).first();
+    const status = body.active ? 1 : 0;
+    const age = latest ? Date.now() - new Date(latest.changed_at).getTime() : Infinity;
+    if (!latest || latest.status !== status || (status === 1 && age >= 30000)) {
+      await env.DB.prepare("INSERT INTO visitor_presence_events (visitor_id, status, changed_at) VALUES (?, ?, ?)").bind(visitorId, status, now).run();
+    }
+    return json({ ok: true });
+  } catch {
+    return json({ ok: false, error: "Aktivität konnte nicht gespeichert werden." }, 500);
+  }
+}
+
 async function withdraw(request, env) {
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "POST" });
   if (!sameOrigin(request)) return json({ ok: false, error: "Ungültige Herkunft." }, 403);
@@ -192,7 +216,7 @@ async function adminData(request, env) {
       SELECT COUNT(*) AS visitors, COALESCE(SUM(visit_count), 0) AS visits
       FROM visitors
     `).first();
-    return json({ ok: true, totals, visitors: result.results || [], events: events.results || [] });
+    return json({ ok: true, totals, visitors: result.results || [], events: events.results || [], presenceEvents: presenceEvents.results || [] });
   } catch {
     return json({ ok: false, error: "Daten konnten nicht geladen werden." }, 500);
   }
@@ -212,7 +236,7 @@ export default {
       return collect(request, env);
     }
 
-    if (url.pathname === "/api/withdraw") return withdraw(request, env);
+    if (url.pathname === "/api/withdraw") return withdraw(request, env);\n\n    if (url.pathname === "/api/presence") return presence(request, env);
 
     if (url.pathname === "/api/admin/login") return adminLogin(request, env);
 
