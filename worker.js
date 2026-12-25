@@ -168,6 +168,7 @@ async function withdraw(request, env) {
   const visitorId = typeof body.visitorId === "string" && /^[a-f0-9-]{36}$/i.test(body.visitorId) ? body.visitorId : null;
   if (!visitorId) return json({ ok: false, error: "Ungültige Besucherkennung." }, 400);
   try {
+    await env.DB.prepare("DELETE FROM visitor_presence_events WHERE visitor_id = ?").bind(visitorId).run();
     await env.DB.prepare("DELETE FROM visitor_events WHERE visitor_id = ?").bind(visitorId).run();
     await env.DB.prepare("DELETE FROM visitors WHERE visitor_id = ?").bind(visitorId).run();
     return json({ ok: true });
@@ -201,7 +202,7 @@ async function adminData(request, env) {
   if (!(await validSession(request, env.ADMIN_CODE))) return json({ ok: false, error: "Nicht angemeldet." }, 401);
   try {
     const result = await env.DB.prepare(`
-      SELECT visitor_id, first_seen, last_seen, visit_count
+      SELECT visitor_id, first_seen, last_seen, visit_count, ip_address, ip_consent
       FROM visitors
       ORDER BY last_seen DESC
       LIMIT 500
@@ -211,6 +212,12 @@ async function adminData(request, env) {
       FROM visitor_events
       ORDER BY visited_at DESC
       LIMIT 10000
+    `).all();
+    const presenceEvents = await env.DB.prepare(`
+      SELECT visitor_id, status, changed_at
+      FROM visitor_presence_events
+      ORDER BY changed_at DESC
+      LIMIT 20000
     `).all();
     const totals = await env.DB.prepare(`
       SELECT COUNT(*) AS visitors, COALESCE(SUM(visit_count), 0) AS visits
