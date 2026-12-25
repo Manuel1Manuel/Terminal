@@ -79,7 +79,7 @@ function sameOrigin(request) {
 }
 
 function cookie(value, maxAge) {
-  return SESSION_COOKIE + "=" + value + "; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
+  return SESSION_COOKIE + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
 }
 
 async function collect(request, env) {
