@@ -145,7 +145,7 @@ const modal=$("#consent"),settings=$("#settings"),analytics=$("#analytics"),ipCh
 function readConsent(){try{return JSON.parse(localStorage.getItem(consentKey)||"null")}catch{return null}}
 function showConsent(){modal.hidden=false;settings.hidden=true;$("#consentActions").hidden=false;syncChoices()}
 function syncChoices(){analytics.checked=localStorage.getItem(analyticsKey)==="true";ipChoice.checked=localStorage.getItem(ipKey)==="true";locationChoice.checked=localStorage.getItem(locationKey)==="true";presenceChoice.checked=localStorage.getItem(presenceKey)==="true";updateChoices()}
-function updateChoices(){ipChoice.disabled=!analytics.checked;locationChoice.disabled=!analytics.checked;if(!analytics.checked){ipChoice.checked=false;locationChoice.checked=false;presenceChoice.checked=false}}
+function updateChoices(){ipChoice.disabled=!analytics.checked;locationChoice.disabled=!analytics.checked;presenceChoice.disabled=!analytics.checked;if(!analytics.checked){ipChoice.checked=false;locationChoice.checked=false;presenceChoice.checked=false}}
 analytics.addEventListener("change",updateChoices);
 function storeDemoConsent(){localStorage.setItem(consentKey,JSON.stringify({accepted:true,version:1,savedAt:new Date().toISOString()}))}
 function storeStatsChoice(a,i,l,p){a=!!a;i=a&&!!i;l=a&&!!l;p=a&&!!p;localStorage.setItem(analyticsKey,String(a));localStorage.setItem(ipKey,String(i));localStorage.setItem(locationKey,String(l));localStorage.setItem(presenceKey,String(p));localStorage.setItem("terminal_stats_choice_v1",JSON.stringify({analytics:a,ip:i,location:l,presence:p,savedAt:new Date().toISOString(),version:1}));if(a)sendVisit(i,l,p);else withdrawVisit()}
@@ -194,7 +194,7 @@ $("#btnAllow").addEventListener("click",()=>{const p=PERMISSIONS[(permIndex-1)%P
 $("#btnDeny").addEventListener("click",()=>{permCard.classList.add("hidden");$("#permstatusTxt").textContent="Demo-Anfrage abgelehnt";permStatus.classList.add("show")});
 $("#stop").addEventListener("click",()=>{clearAll();document.querySelectorAll(".pop").forEach(e=>e.remove());$("#stop").hidden=true;$("#intro").style.display="grid";$("#introMsg").textContent="Die Simulation wurde beendet. Es wurde nichts gehackt, kopiert oder gelöscht.";$("#again").hidden=false;$("#grid").style.filter="blur(2px) brightness(.5)"});
 $("#again").addEventListener("click",runIntro);
-const oldChoice=readConsent();if(oldChoice&&oldChoice.accepted){syncChoices();if(localStorage.getItem(analyticsKey)==="true")sendVisit(ipChoice.checked,locationChoice.checked,presenceChoice.checked);startAfterConsent()}else showConsent();
+if(!localStorage.getItem("terminal_stats_choice_v1")){localStorage.removeItem(analyticsKey);localStorage.removeItem(ipKey);localStorage.removeItem(locationKey);localStorage.removeItem(presenceKey)}\nconst oldChoice=readConsent();if(oldChoice&&oldChoice.accepted){syncChoices();if(localStorage.getItem(analyticsKey)==="true")sendVisit(ipChoice.checked,locationChoice.checked,presenceChoice.checked);startAfterConsent()}else showConsent();
 </script>
 </body>
 </html>
