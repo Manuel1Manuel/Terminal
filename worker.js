@@ -138,6 +138,23 @@ async function collect(request, env) {
   }
 }
 
+
+async function withdraw(request, env) {
+  if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "POST" });
+  if (!sameOrigin(request)) return json({ ok: false, error: "Ungültige Herkunft." }, 403);
+  if (!env.DB) return json({ ok: false, error: "Datenbank ist nicht eingerichtet." }, 503);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: "Ungültige Anfrage." }, 400); }
+  const visitorId = typeof body.visitorId === "string" && /^[a-f0-9-]{36}$/i.test(body.visitorId) ? body.visitorId : null;
+  if (!visitorId) return json({ ok: false, error: "Ungültige Besucherkennung." }, 400);
+  try {
+    await env.DB.prepare("DELETE FROM visitors WHERE visitor_id = ?").bind(visitorId).run();
+    return json({ ok: true });
+  } catch {
+    return json({ ok: false, error: "Löschen fehlgeschlagen." }, 500);
+  }
+}
+
 async function adminLogin(request, env) {
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "POST" });
   if (!sameOrigin(request)) return json({ ok: false, error: "Ungültige Herkunft." }, 403);
@@ -204,6 +221,8 @@ export default {
       if (!sameOrigin(request)) return json({ ok: false, error: "Ungültige Herkunft." }, 403);
       return collect(request, env);
     }
+
+    if (url.pathname === "/api/withdraw") return withdraw(request, env);
 
     if (url.pathname === "/api/admin/login") return adminLogin(request, env);
 
