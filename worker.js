@@ -89,7 +89,7 @@ function ipHashInput(request) {
 function isAdminIp(request, env) {
   const ip = (request.headers.get("cf-connecting-ip") || "").trim();
   if (!ip || !env.ADMIN_IPS) return false;
-  const allowed = env.ADMIN_IPS.split(/[\\n,;]+/).map(value => value.trim()).filter(Boolean);
+  const allowed = env.ADMIN_IPS.split(/[,;]+/).map(value => value.trim()).filter(Boolean);
   return allowed.some(value => constantTimeEqual(ip, value));
 }
 
