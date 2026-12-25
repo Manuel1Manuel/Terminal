@@ -4,35 +4,215 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#10131b">
-<title>Website-Aufrufe</title>
+<title>Browser-Informationen</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#10131b;color:#f5f7fb;font-family:Arial,sans-serif}
-main{width:min(100%,390px);padding:36px 28px;text-align:center;background:#1c2230;border:1px solid #30394b;border-radius:22px;box-shadow:0 20px 60px #0005}
-h1{margin:0;font-size:23px;font-weight:650}
-#number{margin:28px 0 16px;font-size:clamp(72px,20vw,100px);font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
-p{margin:0;color:#aab4c8;font-size:15px;line-height:1.5}
+body{margin:0;min-height:100vh;padding:32px 18px;background:#10131b;color:#f5f7fb;font-family:Arial,sans-serif}
+main{width:min(100%,900px);margin:0 auto}
+header{margin-bottom:24px}
+h1{margin:0 0 10px;font-size:clamp(27px,5vw,38px)}
+header p,.note{color:#aab4c8;line-height:1.55}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+button{border:1px solid #46536b;border-radius:10px;padding:11px 15px;background:#263248;color:#fff;font-size:14px;cursor:pointer}
+button:hover{background:#34435e}
+section{margin:16px 0;padding:20px;background:#1c2230;border:1px solid #30394b;border-radius:16px}
+h2{margin:0 0 14px;font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.item{min-width:0;padding:12px;background:#151b27;border-radius:10px}
+.key{display:block;margin-bottom:6px;color:#91a2bf;font-size:12px}
+.value{overflow-wrap:anywhere;font-size:14px;line-height:1.45}
+.status{color:#aab4c8;font-size:13px}
+footer{padding:8px 2px 30px}
 </style>
 </head>
 <body>
 <main>
-<h1>Aufrufe auf diesem Gerät</h1>
-<div id="number">1</div>
-<p>So oft wurde diese Website in diesem Browser bereits aufgerufen.</p>
+<header>
+<h1>Was dein Browser preisgibt</h1>
+<p>Diese Seite zeigt Informationen, die dein Browser oder der Cloudflare-Server bei diesem Aufruf bereitstellt. Der letzte Messstand wird lokal in diesem Browser gespeichert.</p>
+<div class="actions">
+<button id="refresh">Daten aktualisieren</button>
+<button id="clear">Gespeicherte Daten löschen</button>
+</div>
+<div class="status" id="status">Informationen werden geladen …</div>
+</header>
+<div id="sections"></div>
+<footer class="note">Datenschutzhinweis: Die Anzeige und Speicherung erfolgen für diese Seite. Die Messwerte werden in localStorage dieses Browser-Profils gespeichert und nicht durch diese Seite in eine Datenbank hochgeladen. Cloudflare verarbeitet beim Aufruf technisch notwendige Verbindungsdaten wie die IP-Adresse. Die ungefähre Region aus der IP ist kein GPS-Standort. Diese Seite kann keine Passwörter, Inhalte anderer Tabs, gespeicherte Browser-Passwörter oder deinen vollständigen Browserverlauf auslesen. „Verfügbar“ bedeutet nicht, dass eine Information immer exakt oder eindeutig ist.</footer>
 </main>
 <script>
-const numberElement = document.getElementById("number");
-const storageKey = "terminal_website_visit_count";
+const storageKey = "terminal_browser_info_snapshot";
+const visitKey = "terminal_website_visit_count";
+const sectionsElement = document.getElementById("sections");
+const statusElement = document.getElementById("status");
 
-try {
-    const storedValue = localStorage.getItem(storageKey);
-    const previousCount = storedValue === null ? 0 : Number(storedValue);
-    const visitCount = Number.isSafeInteger(previousCount) && previousCount >= 0 ? previousCount + 1 : 1;
-    localStorage.setItem(storageKey, String(visitCount));
-    numberElement.textContent = String(visitCount);
-} catch {
-    numberElement.textContent = "1";
+function safe(value) {
+    if (value === undefined || value === null || value === "") return "Nicht verfügbar";
+    if (typeof value === "boolean") return value ? "Ja" : "Nein";
+    return String(value);
 }
+
+function item(label, value) {
+    return { label, value: safe(value) };
+}
+
+function section(title, entries) {
+    return { title, entries };
+}
+
+function render(data) {
+    sectionsElement.replaceChildren();
+    for (const group of data.groups) {
+        const card = document.createElement("section");
+        const heading = document.createElement("h2");
+        heading.textContent = group.title;
+        card.append(heading);
+        const grid = document.createElement("div");
+        grid.className = "grid";
+        for (const entry of group.entries) {
+            const wrapper = document.createElement("div");
+            wrapper.className = "item";
+            const key = document.createElement("span");
+            key.className = "key";
+            key.textContent = entry.label;
+            const value = document.createElement("div");
+            value.className = "value";
+            value.textContent = entry.value;
+            wrapper.append(key, value);
+            grid.append(wrapper);
+        }
+        card.append(grid);
+        sectionsElement.append(card);
+    }
+}
+
+async function collect() {
+    statusElement.textContent = "Informationen werden erfasst …";
+    const n = navigator;
+    const s = screen;
+    const connection = n.connection || n.mozConnection || n.webkitConnection;
+    const storage = {};
+    try {
+        const estimate = await navigator.storage?.estimate?.();
+        storage.usage = estimate?.usage;
+        storage.quota = estimate?.quota;
+    } catch {}
+    let permissions = [];
+    if (n.permissions?.query) {
+        for (const name of ["geolocation", "camera", "microphone", "notifications"]) {
+            try {
+                const result = await n.permissions.query({ name });
+                permissions.push(item(name, result.state));
+            } catch {
+                permissions.push(item(name, "Nicht unterstützt oder nicht abfragbar"));
+            }
+        }
+    }
+    let cloudflare = {};
+    try {
+        const response = await fetch("/api/info", { cache: "no-store" });
+        if (!response.ok) throw new Error("Serverantwort " + response.status);
+        cloudflare = await response.json();
+    } catch {
+        cloudflare.error = "Cloudflare-Informationen konnten nicht geladen werden";
+    }
+    let visitCount = 1;
+    try {
+        const old = Number(localStorage.getItem(visitKey) || 0);
+        visitCount = Number.isSafeInteger(old) && old >= 0 ? old + 1 : 1;
+        localStorage.setItem(visitKey, String(visitCount));
+    } catch {}
+    const browserGroups = [
+        section("Browser und Betriebssystem", [
+            item("User-Agent", n.userAgent),
+            item("Plattform", n.platform),
+            item("Browser-Hersteller", n.vendor),
+            item("Sprache", n.language),
+            item("Weitere Sprachen", n.languages?.join(", ")),
+            item("Cookies aktiviert", n.cookieEnabled),
+            item("Do Not Track", n.doNotTrack),
+            item("Online-Status", n.onLine),
+            item("Hardware-Threads (ungefähr)", n.hardwareConcurrency),
+            item("Gerätespeicher in GB (ungefähr)", n.deviceMemory),
+            item("Touch-Eingabepunkte", n.maxTouchPoints),
+            item("Besuchsnummer in diesem Browser", visitCount)
+        ]),
+        section("Bildschirm und Fenster", [
+            item("Bildschirm", s.width + " × " + s.height),
+            item("Verfügbarer Bildschirm", s.availWidth + " × " + s.availHeight),
+            item("Farbtiefe", s.colorDepth + " Bit"),
+            item("Pixelverhältnis", window.devicePixelRatio),
+            item("Fenstergröße", window.innerWidth + " × " + window.innerHeight),
+            item("Zeitzone", Intl.DateTimeFormat().resolvedOptions().timeZone),
+            item("Lokale Uhrzeit", new Date().toString()),
+            item("Browser-Verlaufslänge (nur Anzahl)", history.length),
+            item("Aufrufende Seite (Referrer)", document.referrer || "Keine")
+        ]),
+        section("Verbindung und Speicher", [
+            item("Verbindungstyp", connection?.effectiveType),
+            item("Geschätzte Downloadrate", connection?.downlink ? connection.downlink + " Mbit/s" : null),
+            item("Geschätzte Latenz", connection?.rtt ? connection.rtt + " ms" : null),
+            item("Datensparmodus", connection?.saveData),
+            item("localStorage verfügbar", (() => { try { localStorage.setItem("__test","1"); localStorage.removeItem("__test"); return true; } catch { return false; } })()),
+            item("sessionStorage verfügbar", (() => { try { sessionStorage.setItem("__test","1"); sessionStorage.removeItem("__test"); return true; } catch { return false; } })()),
+            item("Speicher belegt (ungefähr)", storage.usage == null ? null : (storage.usage / 1048576).toFixed(2) + " MB"),
+            item("Speicherlimit (ungefähr)", storage.quota == null ? null : (storage.quota / 1048576).toFixed(2) + " MB")
+        ]),
+        section("Berechtigungsstatus (ohne Nachfrage)", permissions)
+    ];
+    const cf = cloudflare.cf || {};
+    const serverGroups = [
+        section("Vom Cloudflare-Server erkannte Verbindungsdaten", [
+            item("Öffentliche IP-Adresse", cloudflare.ip),
+            item("Land", cf.country),
+            item("Region", cf.region),
+            item("Region-Code", cf.regionCode),
+            item("Stadt (ungefähr)", cf.city),
+            item("Postleitzahl (ungefähr)", cf.postalCode),
+            item("Zeitzone", cf.timezone),
+            item("Breitengrad (IP-Schätzung)", cf.latitude),
+            item("Längengrad (IP-Schätzung)", cf.longitude),
+            item("Netzwerk-ASN", cf.asn),
+            item("Netzwerkorganisation", cf.asOrganization),
+            item("Cloudflare-Rechenzentrum", cf.colo),
+            item("HTTP-Protokoll", cloudflare.httpProtocol),
+            item("TLS-Version", cloudflare.tlsVersion),
+            item("User-Agent laut Server", cloudflare.userAgent),
+            item("Sprache laut Server", cloudflare.acceptLanguage)
+        ])
+    ];
+    const data = {
+        savedAt: new Date().toISOString(),
+        groups: [...browserGroups, ...serverGroups]
+    };
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(data));
+        statusElement.textContent = "Aktuelle Daten angezeigt und lokal gespeichert: " + new Date(data.savedAt).toLocaleString();
+    } catch {
+        statusElement.textContent = "Daten angezeigt, aber lokales Speichern ist in diesem Browser blockiert.";
+    }
+    render(data);
+}
+
+document.getElementById("refresh").addEventListener("click", collect);
+document.getElementById("clear").addEventListener("click", () => {
+    try {
+        localStorage.removeItem(storageKey);
+        localStorage.removeItem(visitKey);
+        statusElement.textContent = "Gespeicherte Messdaten und Besuchszähler wurden lokal gelöscht.";
+        sectionsElement.replaceChildren();
+    } catch {
+        statusElement.textContent = "Der Browser hat das Löschen blockiert.";
+    }
+});
+try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) {
+        const parsed = JSON.parse(saved);
+        render(parsed);
+        statusElement.textContent = "Zuletzt gespeicherter Messstand: " + new Date(parsed.savedAt).toLocaleString() + " · Aktualisierung läuft …";
+    }
+} catch {}
+collect();
 </script>
 </body>
 </html>
