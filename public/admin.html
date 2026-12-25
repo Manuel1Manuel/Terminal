@@ -8,49 +8,62 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;padding:28px 16px;background:#10131b;color:#f5f7fb;font-family:Arial,sans-serif}
-main{width:min(100%,1100px);margin:auto}
-h1{font-size:clamp(26px,5vw,36px);margin:0 0 10px}
+main{width:min(100%,1120px);margin:auto}
+h1{font-size:clamp(27px,5vw,36px);margin:0 0 8px}
+h2{font-size:19px;margin:0 0 14px}
+h3{font-size:17px;margin:0 0 14px}
 p,.muted{color:#aab4c8;line-height:1.5}
-.panel,.stat,.entry{background:#1c2230;border:1px solid #30394b;border-radius:14px;padding:18px;margin:14px 0}
+.panel,.stat,.visitor{background:#1c2230;border:1px solid #30394b;border-radius:14px;padding:18px;margin:14px 0}
 input{width:100%;padding:13px;border-radius:9px;border:1px solid #46536b;background:#151b27;color:white;font-size:16px;margin:8px 0 12px}
 button{border:1px solid #46536b;border-radius:9px;padding:11px 15px;background:#263248;color:white;cursor:pointer;margin:4px 6px 4px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-.stat strong{display:block;font-size:26px;margin-top:8px}
-.entry{overflow-wrap:anywhere}
-.entry h3{margin:0 0 8px;font-size:16px}
+button:hover{background:#34445f}
+.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+.stat{margin:0;padding:20px}
+.stat span{display:block;color:#aab4c8;font-size:14px}
+.stat strong{display:block;font-size:clamp(28px,5vw,38px);margin-top:7px}
+.visitor{padding:20px}
+.visitor-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.visitor-id{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.visitor-count{font-size:14px;color:#dce7f8}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 16px;margin:14px 0 20px}
+.meta p{margin:0;font-size:13px;overflow-wrap:anywhere}
+.timeline-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.status{font-size:13px;font-weight:700}
+.high{color:#75f0b2}.low{color:#aab4c8}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#c5d0e2;margin:8px 0}
+.legend span{display:flex;align-items:center;gap:7px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#75f0b2}
+.dot.low-dot{background:#78869b}
+.graph-wrap{overflow-x:auto;background:#111927;border:1px solid #34445c;border-radius:10px;padding:8px}
+canvas{display:block;width:100%;min-width:320px;height:190px}
+.range-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 0}
+.range-row input{flex:1;min-width:160px;margin:0}
+.range-value{font-size:13px;color:#dce7f8;min-width:130px;text-align:right}
+.empty{padding:18px;border:1px dashed #46536b;border-radius:10px;color:#aab4c8;font-size:14px}
 .hidden{display:none}
-.status{min-height:22px;color:#b8c8e2}
-.chart{display:flex;align-items:flex-end;gap:7px;min-height:170px;padding:18px 8px 4px;border-bottom:1px solid #46536b;overflow-x:auto}
-.bar-column{flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:145px;gap:7px}
-.bar{width:min(100%,34px);min-height:3px;background:#6c9fe8;border-radius:6px 6px 0 0}
-.bar-count{font-size:12px;color:#e5edfb}
-.bar-date{font-size:10px;color:#aab4c8;white-space:nowrap;transform:rotate(-35deg);transform-origin:center top;margin-top:8px}
-.chart-empty{color:#aab4c8;font-size:13px;padding:20px 4px}
-.entry-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
-.entry-meta p{margin:4px 0}
-.note{font-size:12px;color:#91a2bf}
-.detail{display:none;margin-top:16px;padding-top:14px;border-top:1px solid #35435a}
-.detail.open{display:block}
-.detail canvas{width:100%;height:240px;background:#111927;border:1px solid #34445c;border-radius:10px}
-.zoom{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
-.zoom input{flex:1;min-width:150px}
-.online{color:#75f0b2}.offline{color:#aab4c8}
+#status,#loginStatus{min-height:22px;color:#b8c8e2;font-size:13px}
+@media(max-width:520px){body{padding:20px 12px}.summary{grid-template-columns:1fr}.visitor{padding:15px}.range-value{text-align:left}}
 </style>
 </head>
 <body>
 <main>
-<h1>Terminal – Besuchsübersicht</h1>
-<p>Geschützter Admin-Bereich. Angezeigt werden ausschließlich Besuchszeitpunkte und Besuchszahlen von Besuchern, die der Besuchsstatistik zugestimmt haben.</p>
+<h1>Terminal – Admin</h1>
+<p>Übersicht über die gespeicherten Besuche und Aktivitätsverläufe.</p>
 <section class="panel" id="loginPanel">
 <h2>Anmeldung</h2>
 <label for="code">Admin-Zugangscode</label>
 <input id="code" type="password" autocomplete="current-password">
 <button id="login">Anmelden</button>
-<div class="status" id="loginStatus"></div>
+<div id="loginStatus" role="status"></div>
 </section>
 <section id="dashboard" class="hidden">
-<div class="grid" id="totals"></div>
-<div class="panel"><button id="reload">Aktualisieren</button><button id="logout">Abmelden</button><div class="status" id="status"></div></div>
+<div class="summary" id="totals"></div>
+<div class="panel">
+<button id="reload">Daten aktualisieren</button>
+<button id="logout">Abmelden</button>
+<div id="status" role="status"></div>
+</div>
+<h2>Besucher</h2>
 <div id="visitors"></div>
 </section>
 </main>
@@ -61,109 +74,106 @@ const loginStatus=document.getElementById("loginStatus");
 const statusElement=document.getElementById("status");
 const visitorsElement=document.getElementById("visitors");
 function node(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el}
-function makeChart(events){
- const counts=new Map();
- for(const event of events){
-  const date=new Date(event.visited_at);
-  if(Number.isNaN(date.getTime()))continue;
-  const key=date.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
-  counts.set(key,(counts.get(key)||0)+1);
+function drawTimeline(canvas,events,hours){
+ const width=1000,height=230,left=76,right=24,top=24,bottom=48;
+ canvas.width=width;canvas.height=height;
+ const c=canvas.getContext("2d");
+ c.clearRect(0,0,width,height);
+ const now=Date.now(),start=now-hours*3600000,plotW=width-left-right,plotH=height-top-bottom;
+ const x=t=>left+(t-start)/(now-start)*plotW;
+ const y=v=>top+(1-v)*plotH;
+ c.font="15px Arial";c.lineWidth=1;c.strokeStyle="#34445c";c.fillStyle="#dce7f8";
+ for(let v=0;v<=1;v++){
+  c.beginPath();c.moveTo(left,y(v));c.lineTo(width-right,y(v));c.stroke();
+  c.fillText(v===1?"1  HIGH":"0  LOW",10,y(v)+5);
  }
- const entries=[...counts.entries()].slice(-14);
- if(!entries.length)return node("div","Für diesen Besucher sind noch keine einzelnen Besuchszeitpunkte vorhanden.","chart-empty");
- const chart=node("div","","chart");
- const max=Math.max(...entries.map(([,count])=>count),1);
- for(const [date,count] of entries){
-  const column=node("div","","bar-column");
-  column.title=date+": "+count+" Besuch(e)";
-  column.append(node("span",String(count),"bar-count"));
-  const bar=node("div","","bar");
-  bar.style.height=Math.max(3,Math.round(count/max*105))+"px";
-  column.append(bar,node("span",date,"bar-date"));
-  chart.append(column);
+ const ticks=4;
+ for(let i=0;i<=ticks;i++){
+  const t=start+(now-start)*i/ticks,xx=x(t);
+  c.beginPath();c.moveTo(xx,top);c.lineTo(xx,height-bottom);c.stroke();
+  const label=new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+  c.fillStyle="#aab4c8";c.fillText(label,xx-24,height-17);c.fillStyle="#dce7f8";
  }
- return chart;
+ const valid=events.filter(e=>Number.isFinite(new Date(e.changed_at).getTime())).sort((a,b)=>new Date(a.changed_at)-new Date(b.changed_at));
+ let state=0;
+ for(const e of valid){if(new Date(e.changed_at).getTime()<=start)state=Number(e.status)}
+ const visible=valid.filter(e=>new Date(e.changed_at).getTime()>start&&new Date(e.changed_at).getTime()<=now);
+ c.strokeStyle="#75f0b2";c.lineWidth=4;c.lineJoin="round";c.beginPath();c.moveTo(left,y(state));
+ let lastActiveAt=state===1?start:null;
+ for(const e of visible){
+  const t=new Date(e.changed_at).getTime(),next=Number(e.status);
+  if(state===1&&lastActiveAt!==null&&t-lastActiveAt>45000){const timeout=lastActiveAt+45000;c.lineTo(x(timeout),y(1));c.lineTo(x(timeout),y(0));state=0}
+  c.lineTo(x(t),y(state));c.lineTo(x(t),y(next));state=next;lastActiveAt=next===1?t:null;
+ }
+ if(state===1&&lastActiveAt!==null&&now-lastActiveAt>45000){const timeout=lastActiveAt+45000;c.lineTo(x(Math.min(now,timeout)),y(1));c.lineTo(x(Math.min(now,timeout)),y(0));state=0}
+ c.lineTo(width-right,y(state));c.stroke();
 }
 async function load(){
  statusElement.textContent="Daten werden geladen …";
- const response=await fetch("/api/admin/data",{cache:"no-store"});
+ const response=await fetch("/api/admin/data",{cache:"no-store",credentials:"same-origin"});
  const data=await response.json();
  if(!response.ok||!data.ok){if(response.status===401){dashboard.classList.add("hidden");loginPanel.classList.remove("hidden")}throw new Error(data.error||"Laden fehlgeschlagen")}
  loginPanel.classList.add("hidden");dashboard.classList.remove("hidden");
- document.getElementById("totals").replaceChildren(
-  ...[["Besucher",data.totals.visitors],["Besuche insgesamt",data.totals.visits]].map(([label,value])=>{const box=node("div","", "stat");box.append(node("span",label,"muted"),node("strong",String(value??0)));return box})
- );
- const byVisitor=new Map();
- for(const event of data.events||[]){
-  if(!byVisitor.has(event.visitor_id))byVisitor.set(event.visitor_id,[]);
-  byVisitor.get(event.visitor_id).push(event);
+ const totals=document.getElementById("totals");
+ totals.replaceChildren();
+ for(const [label,value] of [["Besucher",data.totals?.visitors],["Besuche insgesamt",data.totals?.visits]]){
+  const box=node("div","","stat");box.append(node("span",label),node("strong",Number(value||0).toLocaleString("de-DE")));totals.append(box);
  }
  visitorsElement.replaceChildren();
- for(const visitor of data.visitors){
-  const card=node("article","","entry");
-  card.append(node("h3","Besucher "+visitor.visitor_id));
-  const meta=node("div","","entry-meta");
+ const visitors=data.visitors||[];
+ if(!visitors.length){visitorsElement.append(node("div","Noch keine Besucher mit Statistik-Einwilligung vorhanden.","empty"))}
+ for(const visitor of visitors){
+  const card=node("article","","visitor");
+  const head=node("div","","visitor-head");
+  head.append(node("div","Besucher · "+visitor.visitor_id,"visitor-id"));
+  head.append(node("div",Number(visitor.visit_count||0).toLocaleString("de-DE")+" Besuche","visitor-count"));
+  card.append(head);
+  const meta=node("div","","meta");
   meta.append(node("p","Erster Besuch: "+new Date(visitor.first_seen).toLocaleString("de-DE")));
   meta.append(node("p","Letzter Besuch: "+new Date(visitor.last_seen).toLocaleString("de-DE")));
-  meta.append(node("p","Besuche insgesamt: "+visitor.visit_count));
-  if(visitor.ip_consent&&visitor.ip_address)meta.append(node("p","IP-Adresse: "+visitor.ip_address));
-  else meta.append(node("p","IP-Adresse: nicht freigegeben"));
+  meta.append(node("p",visitor.ip_consent&&visitor.ip_address?"IP-Adresse: "+visitor.ip_address:"IP-Adresse: nicht freigegeben"));
   card.append(meta);
-  card.append(node("h3","Besuche pro Tag"));
-  card.append(makeChart(byVisitor.get(visitor.visitor_id)||[]));
-  card.append(node("p","Das Diagramm zeigt die einzelnen erfassten Besuche seit Aktivierung der Zeitaufzeichnung.","note"));
-  const presenceButton=node("button","Aktivitätsverlauf anzeigen");
-  const detail=node("section","","detail");
-  const presenceEvents=(data.presenceEvents||[]).filter(event=>event.visitor_id===visitor.visitor_id).sort((x,y)=>new Date(x.changed_at)-new Date(y.changed_at));
-  const latestPresence=presenceEvents[presenceEvents.length-1];
-  const currentlyActive=Boolean(latestPresence&&latestPresence.status===1&&Date.now()-new Date(latestPresence.changed_at).getTime()<45000);
-  detail.append(node("p",currentlyActive?"Status: HIGH – zuletzt aktiv":"Status: LOW – derzeit nicht aktiv",currentlyActive?"online":"offline"));
-  detail.append(node("p","Aktivitätsverlauf: 1 = High, 0 = Low"));
-  const zoom=node("div","","zoom");
-  zoom.append(node("label","Zeitraum:"));
-  const range=document.createElement("input");range.type="range";range.min="1";range.max="168";range.value="24";
-  const rangeLabel=node("span","Letzte 24 Stunden");
-  zoom.append(range,rangeLabel);
-  const graph=document.createElement("canvas");graph.width=1000;graph.height=260;
-  detail.append(zoom,graph,node("p","Ein fehlendes Lebenszeichen wird nach 45 Sekunden als Low gewertet. Beim Schließen kann die Meldung verspätet eintreffen.","note"));
-  function renderPresence(){
-   const hours=Number(range.value),end=Date.now(),start=end-hours*3600000;
-   rangeLabel.textContent="Letzte "+hours+" Stunden";
-   const points=presenceEvents.filter(event=>new Date(event.changed_at).getTime()>=start&&new Date(event.changed_at).getTime()<=end);
-   const c=graph.getContext("2d");c.clearRect(0,0,graph.width,graph.height);
-   const left=65,right=20,top=20,bottom=45,w=graph.width-left-right,h=graph.height-top-bottom;
-   c.strokeStyle="#52627b";c.lineWidth=1;c.font="14px Arial";c.fillStyle="#d8e2f2";
-   for(let n=0;n<=1;n++){const yy=top+h-n*h;c.beginPath();c.moveTo(left,yy);c.lineTo(graph.width-right,yy);c.stroke();c.fillText(String(n),25,yy+5)}
-   const x=t=>left+(t-start)/(end-start)*w,y=v=>top+h-v*h;
-   c.strokeStyle="#75f0b2";c.lineWidth=3;c.beginPath();let state=0,started=false;
-   c.moveTo(x(start),y(state));started=true;
-   for(const event of points){const t=new Date(event.changed_at).getTime(),next=Number(event.status);c.lineTo(x(t),y(state));state=next;c.lineTo(x(t),y(state))}
-   const last=points[points.length-1];
-   if(last&&Number(last.status)===1){
-    const staleAt=new Date(last.changed_at).getTime()+45000;
-    if(staleAt<end){c.lineTo(x(Math.max(start,staleAt)),y(0));state=0}
-   }
-   c.lineTo(x(end),y(state));c.stroke();
-   c.fillStyle="#aab4c8";c.fillText(new Date(start).toLocaleString("de-DE"),left,graph.height-15);c.fillText(new Date(end).toLocaleTimeString("de-DE"),graph.width-right-90,graph.height-15);
+  const events=(data.presenceEvents||[]).filter(e=>e.visitor_id===visitor.visitor_id);
+  const latest=events.slice().sort((a,b)=>new Date(b.changed_at)-new Date(a.changed_at))[0];
+  const active=Boolean(latest&&Number(latest.status)===1&&Date.now()-new Date(latest.changed_at).getTime()<45000);
+  const timelineHead=node("div","","timeline-head");
+  timelineHead.append(node("h3","Aktivitätsverlauf"));
+  timelineHead.append(node("span",active?"Aktuell HIGH":"Aktuell LOW","status "+(active?"high":"low")));
+  card.append(timelineHead);
+  const legend=node("div","","legend");
+  const high=node("span","");high.append(node("i","","dot"),document.createTextNode("1 = HIGH · aktiv"));
+  const low=node("span","");low.append(node("i","","dot low-dot"),document.createTextNode("0 = LOW · inaktiv"));
+  legend.append(high,low);card.append(legend);
+  if(!events.length){card.append(node("div","Für diesen Besucher gibt es noch keine Aktivitätsdaten. Die Aktivitätsaufzeichnung muss in den Datenschutzeinstellungen aktiviert sein.","empty"))}
+  else{
+   const wrap=node("div","","graph-wrap");
+   const canvas=document.createElement("canvas");wrap.append(canvas);card.append(wrap);
+   const rangeRow=node("div","","range-row");
+   const label=node("label","Zeitraum:");const range=document.createElement("input");range.type="range";range.min="1";range.max="168";range.step="1";range.value="24";
+   const value=node("span","Letzte 24 Stunden","range-value");
+   rangeRow.append(label,range,value);card.append(rangeRow);
+   const render=()=>{const hours=Number(range.value);value.textContent=hours<24?"Letzte "+hours+" Stunde(n)":hours%24===0?"Letzte "+(hours/24)+" Tag(e)":"Letzte "+hours+" Stunden";drawTimeline(canvas,events,hours)};
+   range.addEventListener("input",render);render();
   }
-  range.addEventListener("input",renderPresence);
-  presenceButton.addEventListener("click",()=>{detail.classList.toggle("open");presenceButton.textContent=detail.classList.contains("open")?"Aktivitätsverlauf ausblenden":"Aktivitätsverlauf anzeigen";if(detail.classList.contains("open"))renderPresence()});
-  card.append(presenceButton,detail);
+  card.append(node("p","Hinweis: Ein fehlendes Lebenszeichen wird nach 45 Sekunden als LOW gewertet. Beim Schließen eines Tabs kann die Statusänderung verzögert eintreffen.","muted"));
   visitorsElement.append(card);
  }
- statusElement.textContent="Aktualisiert.";
+ statusElement.textContent="Zuletzt aktualisiert: "+new Date().toLocaleTimeString("de-DE");
 }
 document.getElementById("login").addEventListener("click",async()=>{
- loginStatus.textContent="Prüfe Zugang …";
+ loginStatus.textContent="Zugang wird geprüft …";
  try{
-  const response=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:document.getElementById("code").value})});
-  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Anmeldung fehlgeschlagen");
-  document.getElementById("code").value="";await load();
+  const response=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({code:document.getElementById("code").value})});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.error||"Anmeldung fehlgeschlagen");
+  document.getElementById("code").value="";
+  await load();
  }catch(error){loginStatus.textContent=error.message}
 });
 document.getElementById("reload").addEventListener("click",()=>load().catch(error=>statusElement.textContent=error.message));
 document.getElementById("logout").addEventListener("click",async()=>{
- await fetch("/api/admin/logout",{method:"POST"});dashboard.classList.add("hidden");loginPanel.classList.remove("hidden");statusElement.textContent="Abgemeldet.";
+ await fetch("/api/admin/logout",{method:"POST",credentials:"same-origin"});
+ dashboard.classList.add("hidden");loginPanel.classList.remove("hidden");statusElement.textContent="Abgemeldet.";
 });
 load().catch(()=>{});
 </script>
