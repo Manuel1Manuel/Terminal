@@ -1,0 +1,3 @@
+ALTER TABLE visitors ADD COLUMN admin_note TEXT NOT NULL DEFAULT '';
+ALTER TABLE visitors ADD COLUMN display_note TEXT NOT NULL DEFAULT '';
+ALTER TABLE visitors ADD COLUMN custom_number REAL;
