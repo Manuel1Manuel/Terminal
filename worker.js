@@ -141,14 +141,32 @@ async function collect(request, env) {
 async function adminLogin(request, env) {
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "POST" });
   if (!sameOrigin(request)) return json({ ok: false, error: "Ungültige Herkunft." }, 403);
-  if (!env.ADMIN_CODE || !env.ADMIN_SESSION_SECRET) return json({ ok: false, error: "Admin-Secrets sind nicht eingerichtet." }, 503);
+  if (!env.ADMIN_CODE || !env.ADMIN_SESSION_SECRET || !env.DB) return json({ ok: false, error: "Admin-Secrets oder Datenbank sind nicht eingerichtet." }, 503);
+  const ipKey = await hash(ipHashInput(request));
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const attempt = await env.DB.prepare("SELECT attempts, window_start FROM admin_login_attempts WHERE ip_hash = ?").bind(ipKey).first();
+  if (attempt && attempt.window_start > nowSeconds - 900 && attempt.attempts >= 8) {
+    return json({ ok: false, error: "Zu viele Versuche. Bitte warte 15 Minuten." }, 429);
+  }
   let body;
   try {
     body = await request.json();
   } catch {
     return json({ ok: false, error: "Ungültige Anfrage." }, 400);
   }
-  if (!constantTimeEqual(body.code || "", env.ADMIN_CODE)) return json({ ok: false, error: "Zugangscode falsch." }, 401);
+  if (!constantTimeEqual(body.code || "", env.ADMIN_CODE)) {
+    await env.DB.prepare(`
+      INSERT INTO admin_login_attempts (ip_hash, attempts, window_start)
+      VALUES (?, 1, ?)
+      ON CONFLICT(ip_hash) DO UPDATE SET
+        attempts = CASE WHEN admin_login_attempts.window_start > excluded.window_start - 900
+          THEN admin_login_attempts.attempts + 1 ELSE 1 END,
+        window_start = CASE WHEN admin_login_attempts.window_start > excluded.window_start - 900
+          THEN admin_login_attempts.window_start ELSE excluded.window_start END
+    `).bind(ipKey, nowSeconds).run();
+    return json({ ok: false, error: "Zugangscode falsch." }, 401);
+  }
+  await env.DB.prepare("DELETE FROM admin_login_attempts WHERE ip_hash = ?").bind(ipKey).run();
   const token = await createSession(env.ADMIN_SESSION_SECRET);
   return json({ ok: true }, 200, {
     "Set-Cookie": cookie(token, SESSION_SECONDS)
