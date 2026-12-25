@@ -1,6 +1,6 @@
 # Terminal – Einrichtung der Statistik
 
-Die Statistik ist aktiv, sobald die D1-Datenbank eingerichtet, beide SQL-Migrationen angewendet und das Worker-Secret gesetzt wurden.
+Die Statistik ist aktiv, sobald die D1-Datenbank eingerichtet, alle drei SQL-Migrationen angewendet und das Worker-Secret gesetzt wurden.
 
 ## 1. D1-Datenbank
 
@@ -12,8 +12,9 @@ Die Tabellen werden durch die Migrationen angelegt:
 
 - `0001_create_visitors.sql`
 - `0002_separate_ip_location_consent.sql`
+- `0003_create_visitor_events.sql`
 
-Wenn du die SQL-Anweisungen bereits in der Cloudflare-D1-Konsole ausgeführt hast, ist dieser Schritt erledigt.
+Führe alle drei SQL-Migrationen in der Cloudflare-D1-Konsole aus. Die dritte Migration legt die einzelnen Besuchszeitpunkte für die Diagramme an.
 
 ## 3. Ein einziges Worker-Secret setzen
 
@@ -41,7 +42,7 @@ Das Admin-Dashboard liegt unter `/admin.html`. Auf der Hauptseite wird **Admin**
 
 ## Was gespeichert wird
 
-- Nur bei Statistik-Einwilligung: zufällige Browserkennung, erster/letzter Besuch und Besuchszahl.
+- Nur bei Statistik-Einwilligung: zufällige Browserkennung, erster/letzter Besuch, Besuchszahl und einzelne Besuchszeitpunkte. Das Admin-Dashboard zeigt daraus pro Besucher ein Tagesdiagramm.
 - Nur bei zusätzlicher IP-Freigabe: IP-Adresse.
 - Nur bei zusätzlicher Standortfreigabe: ungefähre Cloudflare-Standortdaten.
 
