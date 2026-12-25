@@ -226,6 +226,8 @@ async function collect() {
 document.getElementById("refresh").addEventListener("click", collect);
 document.getElementById("analyticsConsent").checked = localStorage.getItem(analyticsKey) === "true";
 document.getElementById("ipConsent").checked = localStorage.getItem(ipConsentKey) === "true";
+const savedLocationConsent = localStorage.getItem("terminal_location_consent");
+if (savedLocationConsent === null) localStorage.setItem("terminal_location_consent", String(localStorage.getItem(ipConsentKey) === "true"));
 document.getElementById("locationConsent").checked = localStorage.getItem("terminal_location_consent") === "true";
 fetch("/api/role", { cache: "no-store" }).then(response => response.json()).then(data => {
     document.getElementById("roleBadge").textContent = data.role === "Admin" ? "Admin" : "User";
