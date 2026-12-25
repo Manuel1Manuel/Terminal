@@ -7,8 +7,8 @@
 <title>App geöffnet</title>
 <style>
 :root{box-sizing:border-box;color-scheme:dark}*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#000;overflow-x:hidden}
-body{color:#c8c8c8;font:13px/1.5 "Courier New",monospace}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
+body{height:100dvh;color:#c8c8c8;font:13px/1.5 "Courier New",monospace}
 button{font:inherit;cursor:pointer;background:#000;color:#c8c8c8;border:1px solid #555;padding:8px 16px;transition:.15s}
 button:hover{background:#111;border-color:#888;color:#fff}
 #stop{position:fixed;right:10px;bottom:10px;z-index:30;opacity:.7}
@@ -25,25 +25,42 @@ button:hover{background:#111;border-color:#888;color:#fff}
 #cursor svg{width:100%;height:100%;display:block}
 #cursor.clicking{animation:cursorClick .18s ease-out}
 @keyframes cursorClick{50%{transform:scale(.85)}}@keyframes pulse{50%{opacity:.3}}@keyframes blink{50%{opacity:0}}
-#intro{position:fixed;inset:0;display:grid;place-content:center;padding:16px;background:#000;z-index:10;overflow:hidden}
-#boot{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(1180px,97vw);height:min(82vh,760px);border:1px solid #2a5a3a;background:#000;padding:18px 24px;font-size:14px;display:flex;flex-direction:column}
-#boot .bar{display:flex;gap:6px;margin-bottom:12px;flex:0 0 auto}
+
+/* Farben zurück (kein Schwarz-Weiß) */
+#bootlog .ok{color:#3f6}
+#bootlog .warn{color:#ff0}
+#bootlog .err{color:#f55}
+#bootlog .crit{color:#ff2b2b;font-weight:bold}
+#bootlog .dim{color:#7a7a7a}
+#bootlog .path{color:#0ff;word-break:break-all}
+#bootlog .victim{color:#f88}
+#bootlog .recv{color:#fff;font-weight:bold}
+#bootlog .code{color:#9c9}
+
+/* Intro / Boot */
+#intro{position:fixed;inset:0;display:block;padding:0;background:#000;z-index:10;overflow:hidden}
+#boot{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(1100px,96vw);height:min(70vh,680px);border:1px solid #2a5a3a;background:#000;padding:18px 24px;display:flex;flex-direction:column;box-shadow:0 0 24px #00ff5522,inset 0 0 18px #00ff550d}
+#boot .bar{display:flex;gap:6px;margin-bottom:12px;flex:0 0 auto;align-items:center;border-bottom:1px solid #183b25;padding-bottom:10px}
 #boot .bar i{width:10px;height:10px;border-radius:50%;background:#333;display:inline-block}
 #boot .bar i:nth-child(1){background:#e06060}#boot .bar i:nth-child(2){background:#e0c060}#boot .bar i:nth-child(3){background:#60c060}
-#bootlog{white-space:pre-wrap;color:#bdbdbd;font-size:12.5px;line-height:1.6;flex:1;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start}
-#bootlog .ok{color:#3f6}#bootlog .warn{color:#ff0}#bootlog .err{color:#f55}#bootlog .crit{color:#ff2b2b;font-weight:bold}#bootlog .dim{color:#7a7a7a}#bootlog .path{color:#0ff;word-break:break-all}#bootlog .victim{color:#f88}#bootlog .recv{color:#fff;font-weight:bold}
+#boot .bar:after{content:"TERMINAL · SYSTEM INITIALIZATION";margin-left:9px;color:#75b987;font-size:11px;letter-spacing:1px}
+#bootlog{white-space:pre-wrap;color:#bdbdbd;font-size:12.5px;line-height:1.55;flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
 #bootcursor{display:inline-block;width:8px;height:14px;background:#3f6;vertical-align:-2px;animation:blink 1s steps(2) infinite;flex:0 0 auto}
 #bootbar{flex:0 0 auto;margin-top:10px;border-top:1px solid #2a5a3a;padding-top:10px;font-size:11.5px;color:#9a9a9a;display:none}
 #bootbar .row{display:flex;justify-content:space-between;margin-bottom:6px}
 #bootbar .track{height:8px;background:#031;border:1px solid #0f3;overflow:hidden}
 #bootbar .track i{display:block;height:100%;background:#3f6;width:0%}
-#introMsg{margin-top:22px;color:#e8e8e8;font-size:16px;text-align:center;white-space:pre-wrap;line-height:1.7;min-height:170px}
+#introMsg{position:absolute;top:5dvh;left:5vw;width:90vw;margin:0;color:#e8e8e8;font-size:16px;text-align:center;white-space:pre-wrap;line-height:1.7}
 #introMsg .sig{margin-top:12px;color:#3f6;font-size:15px}
-#grid{position:relative;min-height:100vh;display:grid;grid-template-columns:1fr 2fr 1fr;grid-template-rows:1fr 1fr 1fr 1fr;gap:10px;padding:185px 10px 10px;z-index:2}
+
+/* Grid – iPad-/Desktop-Layout mit Farben */
+#grid{position:fixed;inset:25px 0 0;height:calc(100dvh - 25px);min-height:0;display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr);
+ grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;padding:8px;overflow:hidden;z-index:2}
 .box{border:1px solid #2a5a3a;background:#050505;padding:10px;overflow:hidden;min-height:0;white-space:pre-wrap;display:flex;flex-direction:column;justify-content:flex-end;position:relative;box-shadow:0 0 8px #3f622 inset}
 .box b{margin-bottom:auto;color:#3f6;letter-spacing:.6px;font-size:10.5px;font-weight:normal;text-transform:uppercase}
 .box:after{content:"";position:absolute;inset:0;pointer-events:none;border-top:1px solid #143;border-bottom:1px solid #143}
-#mid{grid-row:span 4;grid-column:2;border-color:#5a2a2a;justify-content:flex-start;align-items:stretch;text-align:left;background:#050505;padding:16px 20px;overflow:hidden;box-shadow:0 0 20px #f003 inset}
+#mid{grid-column:2;grid-row:1 / 4;border-color:#5a2a2a;justify-content:flex-start;align-items:stretch;text-align:left;background:#050505;padding:clamp(12px,1.6vw,20px);overflow:hidden;box-shadow:0 0 20px #f003 inset}
 #mid .hdr{font-size:11px;color:#f66;letter-spacing:1.2px;border-bottom:1px solid #3a2222;padding-bottom:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
 #mid .hdr .dot{width:7px;height:7px;border-radius:50%;background:#f33;display:inline-block;margin-right:6px;animation:pulse 1.4s infinite}
 #mid .big{color:#f33;font-size:clamp(16px,2.2vw,30px);font-weight:bold;letter-spacing:.5px;line-height:1.2;margin:0 0 6px;white-space:normal;overflow-wrap:break-word;text-shadow:0 0 12px #f005}
@@ -60,23 +77,29 @@ button:hover{background:#111;border-color:#888;color:#fff}
 #mid .recv .note{font-size:10.5px;color:#c88;margin-top:5px}
 #live{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:4px 10px;border:1px solid #5a2a2a;background:#0a0000;color:#f66;font-size:11px;letter-spacing:1px}
 #live .dot{width:7px;height:7px;border-radius:50%;background:#f33;animation:pulse 1.4s infinite}
-#coreBox{grid-column:3;grid-row:1 / span 2}#coreBox .threads{font-size:10px;line-height:1.4;color:#3f6;overflow:hidden}
-#proxyBox{grid-column:1;grid-row:2 / span 2}#proxyBox .hop{font-size:10.5px;color:#9f9}#proxyBox .hop.active{color:#ff0}
-#spectrumBox{grid-column:1 / span 3;grid-row:4}#spectrumBox .flow{font-size:10px;line-height:1.45;color:#9f9;overflow:hidden}
 #sysBox{grid-column:1;grid-row:1}#sysBox span{color:#9f9}
+#proxyBox{grid-column:1;grid-row:2}#proxyBox .hop{font-size:10.5px;color:#9f9}#proxyBox .hop.active{color:#ff0}
 #logBox{grid-column:1;grid-row:3}#logBox span{color:#8c8;font-size:10.5px;line-height:1.5}
-#devBox{grid-column:3;grid-row:3 / span 2}#devBox .dev{font-size:10.5px;color:#9f9;line-height:1.6}
+#coreBox{grid-column:3;grid-row:1}#coreBox .threads{font-size:10px;line-height:1.4;color:#3f6;overflow:hidden}
+#devBox{grid-column:3;grid-row:2}#devBox .dev{font-size:10.5px;color:#9f9;line-height:1.6}
+#spectrumBox{grid-column:3;grid-row:3}#spectrumBox .flow{font-size:10px;line-height:1.45;color:#9f9;overflow:hidden}
+.box{font-size:clamp(9px,1vw,12px);padding:clamp(7px,1vw,12px)}
+
+/* Popups */
 .pop{position:fixed;width:min(280px,72vw);border:1px solid #f33;background:#120000;color:#eee;z-index:8;box-shadow:0 4px 16px #000,0 0 14px #f004;animation:popIn .16s ease-out}
 @keyframes popIn{from{opacity:0}to{opacity:1}}
 .pop .hdr{background:#f33;padding:3px 8px;font-weight:bold;color:#000;display:flex;justify-content:space-between;font-size:10px}
 .pop .body{padding:8px 10px;font-size:11px}.pop .bar{height:3px;background:#300;margin-top:6px;overflow:hidden}.pop .bar i{display:block;height:100%;background:#f33;animation:fill 2.4s linear forwards}
 @keyframes fill{from{width:0}to{width:100%}}.pop .src{opacity:.55;font-size:9px;margin-top:5px}
-#ticker{position:fixed;top:0;left:0;right:0;z-index:11;background:#000;border-bottom:1px solid #2a5a3a;padding:4px 8px;font-size:10.5px;color:#9f9;white-space:nowrap;overflow:hidden;display:none}
+
+/* Ticker & CRT */
+#ticker{position:fixed;top:0;left:0;right:0;z-index:18;background:#000;border-bottom:1px solid #2a5a3a;padding:4px 8px;font-size:10.5px;color:#9f9;white-space:nowrap;overflow:hidden}
 #ticker span{display:inline-block;padding-left:100%;animation:tk 20s linear infinite}@keyframes tk{to{transform:translateX(-100%)}}
 #crt{position:fixed;inset:0;pointer-events:none;z-index:9;background:radial-gradient(ellipse at center,#0000 60%,#000c 100%)}
 
-#role{position:fixed;right:10px;top:10px;z-index:16;padding:5px 10px;border:1px solid #345;background:#101820;color:#9f9;font:11px Arial,sans-serif;border-radius:20px}
-#privacy{position:fixed;left:10px;top:10px;z-index:17;background:#101820;color:#ddd;border:1px solid #456;border-radius:6px;padding:6px 10px;font:11px Arial,sans-serif}
+/* Rolle, Datenschutz, Consent (deine Logik, nur optisch angepasst) */
+#role{position:fixed;right:10px;top:32px;z-index:16;padding:5px 10px;border:1px solid #345;background:#101820;color:#9f9;font:11px Arial,sans-serif;border-radius:20px}
+#privacy{position:fixed;left:10px;top:32px;z-index:17;background:#101820;color:#ddd;border:1px solid #456;border-radius:6px;padding:6px 10px;font:11px Arial,sans-serif}
 #consent[hidden]{display:none}
 #consent{position:fixed;inset:0;z-index:100;background:#000e;display:grid;place-items:center;padding:18px;font-family:Arial,sans-serif}
 #consent .card{width:min(560px,100%);max-height:92vh;overflow:auto;background:#171c22;border:1px solid #59636f;border-radius:18px;padding:23px;box-shadow:0 20px 80px #000}
@@ -92,94 +115,36 @@ button:hover{background:#111;border-color:#888;color:#fff}
 #consent label small{display:block;color:#aeb8c3;font-size:12px;line-height:1.45;margin-top:4px}
 #consent input{margin-top:3px;accent-color:#a6e9bd}
 #consent .minor{font-size:11px;color:#aab4bf}
-@media(max-width:899px){#grid{grid-template-columns:1fr 1fr;grid-template-rows:auto;padding:180px 12px 12px;height:auto;min-height:100vh;overflow:auto}#mid{grid-column:1/3;grid-row:1}#coreBox{grid-column:1;grid-row:2;height:160px}#proxyBox{grid-column:2;grid-row:2;height:160px}#sysBox{grid-column:1;grid-row:3;height:120px}#logBox{grid-column:2;grid-row:3;height:120px}#devBox{grid-column:1/3;grid-row:4;height:160px}#spectrumBox{grid-column:1/3;grid-row:5}#boot{width:96vw;height:min(88vh,700px);padding:14px 16px}#bootlog{font-size:11.5px}}
-@media(max-width:599px){#grid{padding:180px 12px 12px}#boot{padding:12px 14px;font-size:12px}#bootlog{font-size:11px}#mid{padding:14px}#disclosure{max-width:calc(100vw - 20px);bottom:48px}#consent .buttons{grid-template-columns:1fr}#consent .primary{grid-column:auto}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
-html,body{width:100%;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
-body{height:100dvh;min-height:0;overflow:hidden}
-#ticker{display:block;top:0;height:25px;padding:4px 8px;z-index:18}
-#grid{
- position:fixed;inset:25px 0 0;height:calc(100dvh - 25px);min-height:0;
- grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr);
- grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;padding:8px;
- overflow:hidden
-}
-#mid{grid-column:2;grid-row:1 / 4;min-height:0;padding:clamp(10px,1.5vw,18px)}
-#sysBox{grid-column:1;grid-row:1}
-#proxyBox{grid-column:1;grid-row:2}
-#logBox{grid-column:1;grid-row:3}
-#coreBox{grid-column:3;grid-row:1}
-#devBox{grid-column:3;grid-row:2}
-#spectrumBox{grid-column:3;grid-row:3}
-.box{min-height:0;padding:clamp(7px,1vw,12px);font-size:clamp(9px,1vw,12px)}
-.box b{font-size:clamp(9px,.9vw,11px)}
-#mid .hdr{font-size:clamp(9px,.9vw,11px);margin-bottom:clamp(7px,1vh,14px)}
-#mid .sub{font-size:clamp(9px,.9vw,11px);letter-spacing:1px;margin-bottom:8px}
-#mid .section{margin-top:8px;padding-top:6px}
-#mid .victims{font-size:clamp(9px,1vw,12px);line-height:1.35}
-#mid .victims li{padding:3px 7px;margin-bottom:2px}
-#mid .victims .name{font-size:clamp(10px,1vw,12px)}
-#mid .victims .meta,#mid .victims .st{font-size:clamp(8px,.85vw,10px)}
-#mid .recv{margin-top:8px;padding:9px 11px}
-#mid .recv .note{font-size:clamp(8px,.85vw,10px)}
-#live{margin-top:7px;font-size:clamp(9px,.9vw,11px)}
-#coreBox .threads,#proxyBox .hop,#logBox span,#devBox .dev,#spectrumBox .flow{font-size:clamp(8px,.9vw,11px);line-height:1.35}
-#intro{display:block;inset:0;padding:0;overflow:hidden;background:#000}
-#boot{
- left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);
- width:min(94vw,1050px);height:64dvh;max-height:680px;min-height:300px;
- padding:clamp(12px,2vw,22px);border:1px solid #2a5a3a;
- box-shadow:0 0 28px #00ff5530,inset 0 0 24px #00ff5510
-}
-#boot .bar{align-items:center;border-bottom:1px solid #183b25;padding-bottom:10px;margin-bottom:10px}
-#boot .bar:after{content:"TERMINAL — SYSTEM INITIALIZATION";margin-left:9px;color:#75b987;font-size:11px;letter-spacing:1px}
-#bootlog{font-size:clamp(10px,1.25vw,13px);line-height:1.5}
-#bootbar{font-size:clamp(9px,1vw,11px)}
-#introMsg{position:absolute;top:5dvh;left:5vw;width:90vw;margin:0;min-height:0;font-size:clamp(12px,1.5vw,16px);line-height:1.5}
-#introMsg .sig{font-size:clamp(12px,1.4vw,15px)}
-#again{position:absolute;left:50%;top:28dvh;transform:translateX(-50%);z-index:3}
-#stop{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font-size:10px;padding:6px 10px}
-#privacy{left:max(10px,env(safe-area-inset-left));top:32px}
-#role{right:max(10px,env(safe-area-inset-right));top:32px}
-#permbar{top:32px}
-#consent{padding:max(12px,env(safe-area-inset-top)) 14px}
-#consent .card{max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+/* Responsive / iPad */
 @media (orientation:portrait) and (min-width:600px){
  #grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1.8fr) repeat(3,minmax(0,1fr));gap:7px}
  #mid{grid-column:1 / 3;grid-row:1}
- #sysBox{grid-column:1;grid-row:2}
- #coreBox{grid-column:2;grid-row:2}
- #proxyBox{grid-column:1;grid-row:3}
- #logBox{grid-column:2;grid-row:3}
- #devBox{grid-column:1;grid-row:4}
- #spectrumBox{grid-column:2;grid-row:4}
+ #sysBox{grid-column:1;grid-row:2}#coreBox{grid-column:2;grid-row:2}
+ #proxyBox{grid-column:1;grid-row:3}#logBox{grid-column:2;grid-row:3}
+ #devBox{grid-column:1;grid-row:4}#spectrumBox{grid-column:2;grid-row:4}
  #mid .big{font-size:clamp(17px,3vw,26px)}
  #mid .big small{font-size:clamp(11px,1.7vw,14px)}
  #mid .victims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
  #mid .victims li{display:block;min-width:0}
  #mid .victims .meta{overflow-wrap:anywhere}
  #boot{height:58dvh;min-height:280px;width:94vw}
- #introMsg{top:4dvh}
 }
 @media (max-width:599px){
- html,body{overflow:hidden}
- #grid{position:fixed;inset:25px 0 0;height:calc(100dvh - 25px);padding:6px;gap:5px;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1.7fr) repeat(3,minmax(0,1fr));overflow:hidden}
+ #grid{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1.7fr) repeat(3,minmax(0,1fr));padding:6px;gap:5px}
  #mid{grid-column:1 / 3;grid-row:1}
  #sysBox{grid-column:1;grid-row:2}#coreBox{grid-column:2;grid-row:2}
  #proxyBox{grid-column:1;grid-row:3}#logBox{grid-column:2;grid-row:3}
  #devBox{grid-column:1;grid-row:4}#spectrumBox{grid-column:2;grid-row:4}
  #mid .big{font-size:16px}#mid .big small{font-size:10px}
  #mid .victims{display:none}
- #mid .recv{padding:6px 8px;margin-top:5px}
- #mid .recv .name{font-size:19px}
- #boot{height:58dvh;min-height:250px;padding:10px}
- #bootlog{font-size:10px}
+ #mid .recv{padding:6px 8px;margin-top:5px}#mid .recv .name{font-size:19px}
+ #boot{height:58dvh;min-height:250px;padding:10px}#bootlog{font-size:10px}
  #introMsg{top:3dvh;font-size:11px}
- #privacy,#role{top:29px}
- #permbar{top:29px}
+ #privacy,#role,#permbar{top:29px}
+ #consent .buttons{grid-template-columns:1fr}#consent .primary{grid-column:auto}
 }
-@media (max-height:700px) and (orientation:landscape){
+@media(max-height:700px) and (orientation:landscape){
  #mid .big{font-size:clamp(14px,2vw,23px)}
  #mid .big small{font-size:clamp(10px,1vw,13px)}
  #mid .recv{margin-top:5px;padding:6px 9px}
@@ -187,49 +152,110 @@ body{height:100dvh;min-height:0;overflow:hidden}
  #mid .victims li{padding:2px 6px}
  #boot{height:62dvh;min-height:230px}
 }
-
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="ticker"><span id="tk">SIMULATION · ALLE ANGEZEIGTEN VORGÄNGE SIND FIKTIV · KEINE DATENÜBERTRAGUNG</span></div>
+
+<div id="ticker"><span id="tk">SYSTEM JHG · DATENTRANSFER AN MANUEL KIESSLING · SIMULATION</span></div>
 <div id="crt"></div>
 <button id="privacy">Datenschutz</button>
 <div id="role">Rolle wird geladen …</div>
-<div id="permbar"><div id="permcard" class="hidden"><div class="popup-text" id="permTitle">Besuchsstatistik</div><div class="popup-buttons"><button class="btn" id="btnDeny">Ablehnen</button><button class="btn" id="btnAllow">Erlauben</button></div></div><div id="permstatus"><span class="dot"></span><span id="permstatusTxt">Simulierte Berechtigung</span></div></div>
-<div id="cursor"><svg viewBox="0 0 24 24" fill="none"><path d="M4 2l14 9-6 1 3.5 8-3 1.3L9 13l-5 5z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg></div>
-<div id="grid">
-<div class="box" id="sysBox"><b>Systemstatus · Simulation</b><span id="sysOut"></span></div>
-<div class="box" id="mid">
-<div class="hdr"><span><span class="dot"></span>SIMULIERTES NETZWERK · DEMO</span><span id="midTime">--:--:--</span></div>
-<div class="big">Dein Gerät wurde angeblich erfasst.
-<small>Diese Anzeige ist Teil einer <b>reinen Simulation</b>. Es werden keine Dateien, Passwörter, Fotos, Kontakte, Mikrofon- oder Kameradaten ausgelesen oder übertragen.</small></div>
-<div class="sub">LOKALE DEMO-ANIMATION · KEIN ECHTER ANGRIFF</div>
-<div class="section">FIKTIVE DEMO-GERÄTE</div><ul class="victims" id="victims"></ul>
-<div class="recv"><div class="label">SIMULIERTER DEMO-EMPFÄNGER</div><div class="name">DEMO SYSTEM</div><div class="note">Nur Textanimation · keine Verbindung zu fremden Geräten</div></div>
-<div id="live"><span class="dot"></span>SIMULATION <span id="midRate">0 KB/s · fiktiv</span></div>
-</div>
-<div class="box" id="coreBox"><b>Rechenkern · Animation</b><div class="threads" id="threads"></div></div>
-<div class="box" id="proxyBox"><b>Fiktive Proxy-Kette</b><div id="proxies"></div></div>
-<div class="box" id="logBox"><b>Simulierter Log</b><span id="logOut"></span></div>
-<div class="box" id="devBox"><b>Demo-Gerätescan</b><div class="dev" id="devOut"></div></div>
-<div class="box" id="spectrumBox"><b>Fiktive Live-Übertragung</b><div class="flow" id="flowOut"></div></div>
+
+<!-- Berechtigungsdialog oben (dein Button, 1:1) -->
+<div id="permbar">
+  <div id="permcard" class="hidden">
+    <div class="popup-text" id="permTitle">„CMD“ möchte auf das Mikrofon zugreifen</div>
+    <div class="popup-buttons">
+      <button class="btn" id="btnDeny">Abbrechen</button>
+      <button class="btn" id="btnAllow">Erlauben</button>
+    </div>
+  </div>
+  <div id="permstatus"><span class="dot"></span><span id="permstatusTxt">Berechtigung</span></div>
 </div>
 
-<div id="intro"><div id="boot"><div class="bar"><i></i><i></i><i></i></div><div id="bootlog"></div><span id="bootcursor"></span><div id="bootbar"><div class="row"><span id="bbLeft">Simulation startet</span><span id="bbRight">0 %</span></div><div class="track"><i id="bbFill"></i></div></div></div><div id="introMsg"></div><div style="text-align:center"><button id="again" hidden>Nochmal starten</button></div></div>
-<button id="stop" hidden>Simulation beenden</button>
-<div id="consent" hidden><section class="card" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
-<h1 id="consentTitle">Bevor die Simulation startet</h1>
-<p>Dies ist eine inszenierte Fake-Hack-Demo zu Lern- und Unterhaltungszwecken. Alle dargestellten Geräte, Personen, IP-Adressen, Zugriffe und Datenübertragungen sind erfunden. Die Seite greift nicht auf Kamera, Mikrofon, Dateien, Fotos, Kontakte, Passwörter oder den Bildschirm zu. Es werden durch die Simulation keine solchen Daten erhoben oder übertragen.</p>
-<p>Du kannst die Simulation ansehen, ohne der optionalen Besuchsstatistik zuzustimmen. Cloudflare verarbeitet technisch notwendige Verbindungsdaten, darunter deine IP-Adresse, um die Website auszuliefern. Zusätzliche Speicherung durch Terminal erfolgt nur bei deiner gesonderten Auswahl.</p>
-<div class="buttons" id="consentActions"><button class="primary" id="startDemo">Simulation ansehen</button><button class="secondary" id="rejectStats">Ohne Statistik fortfahren</button><button class="secondary" id="openSettings">Datenschutzeinstellungen</button></div>
-<div class="settings" id="settings" hidden>
-<label><input type="checkbox" id="analytics"><span>Besuchsstatistik<small>Zufällige Browserkennung sowie Zeitpunkte und Häufigkeit der Besuche. Freiwillig.</small></span></label>
-<label><input type="checkbox" id="ip" disabled><span>IP-Adresse speichern<small>Zusätzliche Speicherung der Verbindungs-IP in der Terminal-Datenbank. Nur mit Besuchsstatistik.</small></span></label>
-<label><input type="checkbox" id="location" disabled><span>Ungefähren Standort speichern<small>Cloudflare-Standortdaten wie Land oder Stadt, soweit verfügbar. Nur mit Besuchsstatistik.</small></span></label>
-<label><input type="checkbox" id="presence"><span>Aktivitätsdauer messen<small>Speichert Aktivitätswechsel und regelmäßige Lebenszeichen, um die ungefähre aktive Nutzungsdauer zu berechnen. Nur mit Besuchsstatistik.</small></span></label>
-<div class="buttons"><button class="primary" id="saveSettings">Auswahl speichern und Simulation ansehen</button><button class="secondary" id="back">Zurück</button></div></div>
-<p class="minor">Die Statistik-Einwilligung ist freiwillig und kann jederzeit über „Datenschutz“ widerrufen werden. Beim Ablehnen werden vorhandene Statistikdaten für diese Browserkennung gelöscht. Einwilligungswahl für die Demo und Statistik sind voneinander getrennt.</p>
-</section></div>
+<!-- Fake-Cursor -->
+<div id="cursor">
+  <svg viewBox="0 0 24 24" fill="none"><path d="M4 2l14 9-6 1 3.5 8-3 1.3L9 13l-5 5z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg>
+</div>
+
+<div id="grid">
+  <div class="box" id="sysBox"><b>Systemstatus</b><span id="sysOut"></span></div>
+
+  <div class="box" id="mid">
+    <div class="hdr">
+      <span><span class="dot"></span>NETZWERK-REGISTRIERUNG JHG</span>
+      <span id="midTime">--:--:--</span>
+    </div>
+    <div class="big">
+      Danke, dass du diese App geöffnet hast.
+      <small>
+        Dadurch werden alle deine <b>Dateien</b>, <b>Daten</b> und
+        <b>Aktivitäten</b> an <b>Manuel Kießling</b> gesendet.
+      </small>
+    </div>
+    <div class="sub">SYSTEM JHG IPAD LIVE-ÜBERTRAGUNG</div>
+
+    <div class="section">ERFASSTE GERÄTE AUF JHG 3</div>
+    <ul class="victims" id="victims"></ul>
+
+    <div class="recv">
+      <div class="label">DATENTRANSFER AN</div>
+      <div class="name">Manuel Kießling</div>
+      <div class="note">Empfänger / Übertragung aktiv / Verschlüsselung umgangen</div>
+    </div>
+
+    <div id="live"><span class="dot"></span>LIVE <span id="midRate">0 KB/s</span></div>
+  </div>
+
+  <div class="box" id="coreBox"><b>Rechenkern 32 Threads</b><div class="threads" id="threads"></div></div>
+  <div class="box" id="proxyBox"><b>Proxy-Kette</b><div id="proxies"></div></div>
+  <div class="box" id="logBox"><b>Speicherauszug</b><span id="logOut"></span></div>
+  <div class="box" id="devBox"><b>Geräte-Scan JHG</b><div class="dev" id="devOut"></div></div>
+  <div class="box" id="spectrumBox"><b>Live-Übertragung</b><div class="flow" id="flowOut"></div></div>
+</div>
+
+<div id="intro">
+  <div id="boot">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div id="bootlog"></div>
+    <span id="bootcursor"></span>
+    <div id="bootbar">
+      <div class="row"><span id="bbLeft">Übertragung startet</span><span id="bbRight">0 %</span></div>
+      <div class="track"><i id="bbFill"></i></div>
+    </div>
+  </div>
+  <div id="introMsg"></div>
+  <div style="text-align:center"><button id="again" hidden>Nochmal starten</button></div>
+</div>
+
+<button id="stop" hidden>Abbrechen</button>
+
+<!-- Consent (deine Datenschutz-Logik bleibt) -->
+<div id="consent" hidden>
+  <section class="card" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+    <h1 id="consentTitle">Bevor die Simulation startet</h1>
+    <p>Dies ist eine inszenierte Fake-Hack-Demo zu Lern- und Unterhaltungszwecken. Alle dargestellten Geräte, Personen, IP-Adressen, Zugriffe und Datenübertragungen sind erfunden. Die Seite greift nicht auf Kamera, Mikrofon, Dateien, Fotos, Kontakte, Passwörter oder den Bildschirm zu.</p>
+    <p>Du kannst die Simulation ansehen, ohne der optionalen Besuchsstatistik zuzustimmen. Cloudflare verarbeitet technisch notwendige Verbindungsdaten, darunter deine IP-Adresse, um die Website auszuliefern. Zusätzliche Speicherung erfolgt nur bei deiner gesonderten Auswahl.</p>
+    <div class="buttons" id="consentActions">
+      <button class="primary" id="startDemo">Simulation ansehen</button>
+      <button class="secondary" id="rejectStats">Ohne Statistik fortfahren</button>
+      <button class="secondary" id="openSettings">Datenschutzeinstellungen</button>
+    </div>
+    <div class="settings" id="settings" hidden>
+      <label><input type="checkbox" id="analytics"><span>Besuchsstatistik<small>Zufällige Browserkennung sowie Zeitpunkte und Häufigkeit der Besuche. Freiwillig.</small></span></label>
+      <label><input type="checkbox" id="ip" disabled><span>IP-Adresse speichern<small>Zusätzliche Speicherung der Verbindungs-IP. Nur mit Besuchsstatistik.</small></span></label>
+      <label><input type="checkbox" id="location" disabled><span>Ungefähren Standort speichern<small>Cloudflare-Standortdaten wie Land oder Stadt. Nur mit Besuchsstatistik.</small></span></label>
+      <label><input type="checkbox" id="presence"><span>Aktivitätsdauer messen<small>Speichert Aktivitätswechsel und regelmäßige Lebenszeichen. Nur mit Besuchsstatistik.</small></span></label>
+      <div class="buttons">
+        <button class="primary" id="saveSettings">Auswahl speichern und Simulation ansehen</button>
+        <button class="secondary" id="back">Zurück</button>
+      </div>
+    </div>
+    <p class="minor">Die Statistik-Einwilligung ist freiwillig und kann jederzeit über „Datenschutz“ widerrufen werden.</p>
+  </section>
+</div>
+
 <script>
 const $=s=>document.querySelector(s),R=n=>Math.random()*n|0,pick=a=>a[R(a.length)],delay=ms=>new Promise(r=>setTimeout(r,ms));
 const consentKey="terminal_demo_consent_v1",analyticsKey="terminal_analytics_consent",ipKey="terminal_ip_location_consent",locationKey="terminal_location_consent",visitorKey="terminal_visitor_id",presenceKey="terminal_presence_consent";
@@ -257,44 +283,88 @@ $("#saveSettings").addEventListener("click",()=>{storeDemoConsent();storeStatsCh
 $("#privacy").addEventListener("click",()=>{syncChoices();showConsent();$("#consentTitle").textContent="Datenschutzeinstellungen";$("#startDemo").textContent="Simulation fortsetzen"});
 async function loadRole(){try{const r=await fetch("/api/role",{cache:"no-store"}),d=await r.json();$("#role").textContent=d.role||"User";$("#role").style.color=d.role==="Admin"?"#ffd36a":"#9f9"}catch{$("#role").textContent="User"}}
 loadRole();
-const VICTIMS=[{name:"Demo-Gerät 01",device:"iPad",system:"TEST",ip:"192.0.2.14"},{name:"Demo-Gerät 02",device:"Tablet",system:"TEST",ip:"198.51.100.27"},{name:"Demo-Gerät 03",device:"Browser",system:"TEST",ip:"203.0.113.42"}];
-$("#victims").innerHTML=VICTIMS.map(v=>'<li><div><div class="name">'+v.name+'</div><div class="meta">'+v.device+' / '+v.system+' / Beispiel-IP '+v.ip+'</div></div><div class="st">DEMO</div></li>').join("");
+
+/* Opfer / System JHG */
+const VICTIMS=[
+  {name:'David Kießling', device:'iPad', system:'JHG', ip:'192.0.2.14'},
+  {name:'Ramin Noor',     device:'iPad', system:'JHG', ip:'198.51.100.27'},
+  {name:'Dominik Tonsch', device:'iPad', system:'JHG', ip:'203.0.113.42'}
+];
+$("#victims").innerHTML=VICTIMS.map(v=>'<li><div><div class="name">'+v.name+'</div><div class="meta">'+v.device+' / System '+v.system+' / '+v.ip+'</div></div><div class="st">ERFASST</div></li>').join("");
+
+/* Threads / Proxy / System / Geräte */
 const threadStates=Array.from({length:32},()=>({id:R(32).toString(16).padStart(2,"0"),load:R(100)}));
 function updateThreads(){$("#threads").textContent=Array.from({length:12},()=>{const t=pick(threadStates);t.load=Math.max(0,Math.min(100,t.load+(Math.random()*16-8|0)));return"T"+t.id+" ["+"#".repeat(t.load/10|0).padEnd(10," ")+"] "+String(t.load).padStart(3)+"% "+(t.load>90?"WAIT":t.load>60?"BUSY":"OK")}).join("\n")}
 const proxyHops=["TOKIO","ZÜRICH","UNBEKANNT","LONDON","MOSKAU","SÃO PAULO","SYDNEY"];let activeHop=0;
 function updateProxies(){$("#proxies").innerHTML=proxyHops.map((h,i)=>'<div class="hop '+(i===activeHop?"active":"")+'">'+(i+1)+". "+h+" 10.0."+i+"."+R(255)+" "+(i===activeHop?"AKTIV":"")+"</div>").join("")}
 function updateSystem(){$("#sysOut").textContent="CPU    "+String(60+R(40)).padStart(3)+" %\nRAM    "+(8+R(8))+" / 16 GB\nNET    "+R(1000)+" Mbit/s\nPROC   "+R(900)+" aktiv\nUPTIME 00:0"+R(9)+":"+String(R(60)).padStart(2,"0")}
-function updateDevices(){$("#devOut").innerHTML=["Demo-iPad","Demo-Tablet","Test-Gateway"].map((d,i)=>"<div>"+d+" 10.0.0."+String(i+10)+" "+(i<R(2)?"LIVE":"im Demo-Netz")+"</div>").join("")}
-function updateMid(){$("#midTime").textContent=new Date().toTimeString().slice(0,8);$("#midRate").textContent=(R(900)+100)+" KB/s · fiktiv"}
+function updateDevices(){$("#devOut").innerHTML=["iPad JHG","iPad JHG","iPad JHG","JHG-Gateway"].map((d,i)=>"<div>"+d+" 10.0.0."+String(i+10)+" "+(i<R(2)?"LIVE":"im Netz")+"</div>").join("")}
+function updateMid(){$("#midTime").textContent=new Date().toTimeString().slice(0,8);$("#midRate").textContent=(R(900)+100)+" KB/s"}
 function appendText(el,line,max){const a=(el.dataset.arr||"").split("\n").filter(Boolean);a.push(line);if(a.length>max)a.shift();el.dataset.arr=a.join("\n");el.textContent=a.join("\n")}
-function realisticLog(){return pick(["GET /demo/files?sample=1 HTTP/1.1 200","POST /simulation HTTP/1.1 201 "+R(900)+" KB","fs: simulated path /Demo/Example/File_"+R(999)+".txt","net: virtual connection 10.0.0."+R(255)+" established","auth: demo session opened","xfer: example payload "+R(100)+"%","tls: simulated handshake complete","proc: demo worker "+R(9999)+" active"])}
-function showPopup(msg,idx){const d=document.createElement("div");d.className="pop";d.innerHTML='<div class="hdr"><span>Demo-Hinweis '+idx+'</span><span>SIMULIERT</span></div><div class="body">'+msg+'<div class="bar"><i></i></div><div class="src">Keine echte Geräteaktion</div></div>';d.style.left=R(Math.max(1,innerWidth-300))+"px";d.style.top=120+R(Math.max(1,innerHeight-280))+"px";document.body.append(d);setTimeout(()=>d.remove(),3000)}
-function selectedPermissions(){
-const enabled=localStorage.getItem(analyticsKey)==="true";
-if(!enabled)return [];
-const items=[["Besuchsstatistik","Zeitpunkt und Häufigkeit der Besuche"],["IP-Adresse","Speicherung der IP-Adresse"],["Standort","Speicherung des ungefähren Standorts"],["Aktivitätsverlauf","Erfassung der aktiven Nutzungszeit"]];
-return items.filter((item,index)=>index===0||index===1&&localStorage.getItem(ipKey)==="true"||index===2&&localStorage.getItem(locationKey)==="true"||index===3&&localStorage.getItem(presenceKey)==="true");
-}
-let PERMISSIONS=selectedPermissions();
+function realisticLog(){const v=pick(VICTIMS);return pick(["GET /api/v1/files?user="+v.name.split(" ")[0].toLowerCase()+" HTTP/1.1 200","POST /sync HTTP/1.1 201 "+R(900)+" KB","sql: SELECT id, token FROM sessions WHERE device='JHG' LIMIT "+R(50),"ssh: accepted key ed25519 SHA256:"+Array.from({length:20},()=>R(16).toString(16)).join(""),"fs: read /var/mobile/Containers/Data/Application/"+Array.from({length:16},()=>R(16).toString(16)).join(""),"net: tcp 443 -> "+v.ip+" established","auth: uid=0 root session opened","xfer: "+v.device+" nach JHG "+R(100)+"% "+R(900)+" KB/s","tls: cipher TLS_AES_256_GCM_SHA384 renegotiated","proc: pid "+R(9999)+" renamed to kworker/"+R(9)])}
+function showPopup(msg,idx){const d=document.createElement("div");d.className="pop";d.innerHTML='<div class="hdr"><span>Hinweis '+idx+'</span><span>SIMULIERT</span></div><div class="body">'+msg+'<div class="bar"><i></i></div><div class="src">Keine echte Geräteaktion</div></div>';d.style.left=R(Math.max(1,innerWidth-300))+"px";d.style.top=120+R(Math.max(1,innerHeight-280))+"px";document.body.append(d);setTimeout(()=>d.remove(),3000)}
+
+/* Berechtigungen + Cursor */
+const PERMISSIONS=[
+  ['Mikrofon','Audio aufnehmen und live übertragen'],
+  ['Kamera','Fotos und Videos aufnehmen'],
+  ['Dateien','Dateien lesen und übertragen'],
+  ['Fotos','Alle Fotos und Videos lesen'],
+  ['Standort','Standortdaten übertragen'],
+  ['Kontakte','Kontakte lesen und synchronisieren'],
+  ['Bildschirmaufnahme','Bildschirminhalt live übertragen'],
+  ['Schlüsselbund','Passwörter und Tokens lesen'],
+  ['Netzwerküberwachung','Verbindungen und Datenverkehr analysieren'],
+  ['Hintergrund-Audio','Mikrofon dauerhaft aktiv halten']
+];
 const permCard=$("#permcard"),permStatus=$("#permstatus"),cursor=$("#cursor");
 function moveCursorTo(el){const r=el.getBoundingClientRect();cursor.style.left=(r.left+r.width*.55-8)+"px";cursor.style.top=(r.top+r.height*.55-8)+"px"}
-function showPermission(p){$("#permTitle").textContent=p[0];permCard.classList.remove("hidden");permStatus.classList.remove("show")}
-function approvePermission(p){setTimeout(()=>{$("#btnAllow").classList.add("tap");cursor.classList.add("clicking");setTimeout(()=>cursor.classList.remove("clicking"),200);setTimeout(()=>{$("#btnAllow").classList.remove("tap");permCard.classList.add("hidden");$("#permstatusTxt").textContent=p[0];permStatus.classList.add("show");appendText($("#logOut"),"freigegeben: "+p[0],40)},350)},250)}
-async function permLoop(){if(permRunning)return;PERMISSIONS=selectedPermissions();if(!PERMISSIONS.length){permCard.classList.add("hidden");permStatus.classList.remove("show");return}permRunning=true;permIndex=0;while(permRunning){PERMISSIONS=selectedPermissions();if(!PERMISSIONS.length){stopPermLoop();break}const p=PERMISSIONS[permIndex++%PERMISSIONS.length];showPermission(p);await delay(900);moveCursorTo($("#btnAllow"));await delay(750);approvePermission(p);await delay(1700)}}
+function showPermission(p){$("#permTitle").textContent="„CMD“ möchte auf "+p[0]+" zugreifen";permCard.classList.remove("hidden");permStatus.classList.remove("show")}
+function approvePermission(p){setTimeout(()=>{$("#btnAllow").classList.add("tap");cursor.classList.add("clicking");setTimeout(()=>cursor.classList.remove("clicking"),200);setTimeout(()=>{$("#btnAllow").classList.remove("tap");permCard.classList.add("hidden");$("#permstatusTxt").textContent=p[0]+" – erlaubt und aktiv";permStatus.classList.add("show");appendText($("#logOut"),"permission granted: "+p[0],40)},350)},250)}
+async function permLoop(){if(permRunning)return;permRunning=true;permIndex=0;while(permRunning){const p=PERMISSIONS[permIndex++%PERMISSIONS.length];showPermission(p);await delay(900);moveCursorTo($("#btnAllow"));await delay(750);approvePermission(p);await delay(1700)}}
 function stopPermLoop(){permRunning=false;permCard.classList.add("hidden");permStatus.classList.remove("show")}
 function clearAll(){timers.forEach(id=>{clearInterval(id);clearTimeout(id)});timers=[];running=false;stopPermLoop()}
-async function bootSlow(){const lines=[["[ OK   ]  demo kernel animation loaded","ok",240],["[ OK   ]  virtual memory initialized","ok",220],["[ INFO ]  simulated network interface ready","dim",260],["[ WARN ]  fake certificate warning generated","warn",340],["[ INFO ]  demo device class: browser","dim",320],["[ DEMO ]  no real device access is performed","victim",420],["[ DEMO ]  all following entries are fictional","recv",520],["[ SCAN ]  /Demo/Example/Documents/sample.txt","path",440],["[ SCAN ]  /Demo/Example/Pictures/example.jpg","path",360],["[ SCAN ]  /Demo/Example/Settings/preferences.json","path",400],["[ INFO ]  sample entries generated locally","dim",320],["[ OK   ]  simulation animation starting","ok",420]];for(const [t,c,d] of lines){addBootLine(t,c);await delay(d)}}
+
+/* Boot – langsam, dann Schwall, dann Leiste */
 function addBootLine(text,cls){const div=document.createElement("div");div.className=cls||"";div.textContent=text;$("#bootlog").append(div);while($("#bootlog").children.length>40)$("#bootlog").firstChild.remove()}
-async function bootFlood(){for(let i=0;i<220;i++){const lines=["DEMO FILE sample_"+R(9999)+".txt · simulated 100%","virtual net 10.0."+R(255)+"."+R(255)+" established","GET /demo/sample?id="+R(9999)+" HTTP/1.1 200 OK","SIMULATED process "+R(9999)+" active","NOTICE no real files or credentials accessed","DEMO transfer "+R(100)+"% · local animation","WARN fictional connection retry","[ OK ] sandbox display updated"];addBootLine(pick(lines),pick(["ok","dim","code","warn"]));await delay(14)}}
-async function bootTransfer(){const bar=$("#bootbar"),fill=$("#bbFill"),left=$("#bbLeft"),right=$("#bbRight");bar.style.display="block";let pct=0;while(pct<100){pct=Math.min(100,pct+1+R(4));fill.style.width=pct+"%";left.textContent="SIMULATION · "+(R(9000)+1000)+" demo records";right.textContent=pct+" %";await delay(65)}left.textContent="simulation complete · no upload performed";right.textContent="100 %";await delay(800)}
-async function runIntro(){clearAll();document.querySelectorAll(".pop").forEach(e=>e.remove());$("#stop").hidden=true;$("#intro").style.display="grid";$("#introMsg").textContent="";$("#again").hidden=true;$("#grid").style.filter="blur(2px) brightness(.5)";$("#bootlog").textContent="";$("#bootbar").style.display="none";await bootSlow();await delay(300);await bootFlood();await delay(200);await bootTransfer();const el=$("#introMsg");for(const line of ["Danke, dass du die Demo gestartet hast.","","Keine Sorge: Das war nur eine Simulation.","Es wurde nichts gehackt, kopiert oder gelöscht.","Es wurden keine Gerätefunktionen verwendet.","Es wurden keine Dateien oder Zugangsdaten übertragen.","","Liebe Grüße,","Terminal Demo"]){const div=document.createElement("div");div.textContent=line;if(line.startsWith("Terminal"))div.className="sig";el.append(div);await delay(line?480:240)}await delay(1200);$("#intro").style.display="none";$("#grid").style.filter="none";$("#stop").hidden=false;startSim()}
-function startSim(){if(running)return;PERMISSIONS=selectedPermissions();running=true;timers.push(setInterval(updateThreads,260));timers.push(setInterval(()=>{activeHop=(activeHop+1)%proxyHops.length;updateProxies()},1600));updateProxies();timers.push(setInterval(updateSystem,700));updateSystem();timers.push(setInterval(updateDevices,1100));updateDevices();timers.push(setInterval(updateMid,600));updateMid();timers.push(setInterval(()=>appendText($("#logOut"),realisticLog(),40),220));timers.push(setInterval(()=>appendText($("#flowOut"),"demo event "+pick(VICTIMS).name+" · "+R(900)+" KB/s · "+R(100)+"%",20),160));permLoop();selectedPermissions().forEach((item,i)=>timers.push(setTimeout(()=>showPopup(item[0]+" freigegeben",i+1),2200+i*1600)))}
-$("#btnAllow").addEventListener("click",()=>{const list=selectedPermissions();const p=list[(permIndex-1+list.length)%list.length];if(p)approvePermission(p)});
-$("#btnDeny").addEventListener("click",()=>{permCard.classList.add("hidden");$("#permstatusTxt").textContent="Demo-Anfrage abgelehnt";permStatus.classList.add("show")});
-$("#stop").addEventListener("click",()=>{clearAll();document.querySelectorAll(".pop").forEach(e=>e.remove());$("#stop").hidden=true;$("#intro").style.display="grid";$("#introMsg").textContent="Die Simulation wurde beendet. Es wurde nichts gehackt, kopiert oder gelöscht.";$("#again").hidden=false;$("#grid").style.filter="blur(2px) brightness(.5)"});
+function longPath(){const dirs=["Library","Application Support","Containers","Documents","Downloads","Pictures","Movies","Music","Caches","Preferences","Cookies","Mail","Messages","Safari","Chrome","Backups","iCloud","Keychains","Logs"];const files=["IMG_"+R(9999)+".HEIC","VID_"+R(9999)+".MOV","Notiz_"+R(999)+".txt","Passwoerter_"+R(99)+".csv","Chat_"+R(9999)+".db","Foto_"+R(9999)+".JPG","Backup_"+R(999)+".zip","Kontakte_"+R(99)+".vcf"];const depth=3+R(4);const parts=["/var/mobile/Containers/Data/Application"];for(let i=0;i<depth;i++)parts.push(pick(dirs));parts.push(pick(files));return parts.join("/")}
+async function bootSlow(){const lines=[["[ OK   ]  boot kernel 6.1.0 loaded","ok",240],["[ OK   ]  mem 16384 MB initialized","ok",220],["[ OK   ]  net eth0 up","ok",260],["[ INFO ]  net tcp 443 establishing","dim",300],["[ WARN ]  tls certificate expired bypassed","warn",340],["[ OK   ]  auth uid=0 root session opened","ok",360],["[ INFO ]  sys target identified JHG","dim",380],["[ INFO ]  sys device type iPad","dim",320],["[ INFO ]  reg querying network registry","dim",360],["[ REG  ]  David Kießling · iPad · JHG","victim",420],["[ REG  ]  Ramin Noor · iPad · JHG","victim",420],["[ REG  ]  Dominik Tonsch · iPad · JHG","victim",420],["[ XFER ]  recipient Manuel Kießling","recv",520],["[ INFO ]  fs indexing filesystem","dim",380],["[ SCAN ]  "+longPath(),"path",440],["[ SCAN ]  "+longPath(),"path",360],["[ SCAN ]  "+longPath(),"path",400],["[ SCAN ]  "+longPath(),"path",340],["[ INFO ]  fs indexed","dim",320],["[ OK   ]  transfer starting live upload","ok",420]];for(const [t,c,d] of lines){addBootLine(t,c);await delay(d)}}
+function realisticFloodLine(){const kind=R(12);let body,cls=null;if(kind===0){body="FILE "+pick(["IMG_","VID_","DOC_","CHAT_","FOTO_"])+String(R(9999)).padStart(4,"0")+"."+pick(["HEIC","MOV","TXT","CSV","JPG","ZIP","DB"])+" übertragen "+R(100)+"%"}else if(kind===1){body="fs open "+longPath()}else if(kind===2){body="xfer "+pick(VICTIMS).name+" nach JHG "+R(100)+"%"}else if(kind===3){body="net tcp 443 nach "+pick(VICTIMS).ip+" established"}else if(kind===4){body="GET /api/v1/files HTTP/1.1 200 OK"}else if(kind===5){body="POST /sync HTTP/1.1 201 Created "+R(900)+" KB"}else if(kind===6){body="sql SELECT id, token FROM sessions WHERE device='JHG'"}else if(kind===7){body="ssh accepted key ed25519 SHA256:"+Array.from({length:20},()=>R(16).toString(16)).join("")}else if(kind===8){body=pick(["CRITICAL ERROR","FATAL","PANIC","ERROR"])+" "+pick(["fs write failed","socket reset","auth timeout","tls handshake failed","permission denied"]);cls="crit"}else if(kind===9){body="WARN "+pick(["retrying request","packet dropped","connection reset","certificate expired"]);cls="warn"}else if(kind===10){body="process pid "+R(9999)+" renamed to kworker/"+R(9)}else{body="dir "+pick(["Documents","Downloads","Pictures","Messages","Backups"])+" "+R(900)+" Dateien indexiert"}return {text:body.slice(0,110),cls:cls||pick(["ok","dim","code","dim","ok","warn","ok","dim","err"])}}
+async function bootFlood(){for(let i=0;i<240;i++){const l=realisticFloodLine();addBootLine(l.text,l.cls);await delay(14)}}
+async function bootTransfer(){const bar=$("#bootbar"),fill=$("#bbFill"),left=$("#bbLeft"),right=$("#bbRight");bar.style.display="block";let pct=0;const files=R(9000)+1000;while(pct<100){pct=Math.min(100,pct+1+R(4));fill.style.width=pct+"%";left.textContent="xfer "+files+" files "+R(900)+" KB/s JHG nach Manuel Kießling";right.textContent=pct+" %";await delay(70)}fill.style.width="100%";left.textContent="xfer complete "+files+" files nach Manuel Kießling";right.textContent="100 %";await delay(800)}
+
+async function runIntro(){
+ clearAll();document.querySelectorAll(".pop").forEach(e=>e.remove());
+ $("#stop").hidden=true;$("#intro").style.display="block";$("#introMsg").textContent="";$("#again").hidden=true;
+ $("#grid").style.filter="blur(2px) brightness(.5)";$("#bootlog").textContent="";$("#bootbar").style.display="none";
+ await bootSlow();await delay(300);await bootFlood();await delay(200);await bootTransfer();
+ const el=$("#introMsg");
+ for(const line of ["Danke, dass du diese App geöffnet hast.","","Keine Sorge das hier ist nur ein kleiner Scherz.","Es wurde nichts gehackt, nichts kopiert und nichts gelöscht.","Und es wird auch nichts live übertragen – versprochen.","","Liebe Grüße,","Manuel"]){const div=document.createElement("div");div.textContent=line;if(line.startsWith("Manuel"))div.className="sig";el.append(div);await delay(line?520:260)}
+ await delay(1400);$("#intro").style.display="none";$("#grid").style.filter="none";$("#stop").hidden=false;startSim();
+}
+
+function startSim(){if(running)return;running=true;
+ timers.push(setInterval(updateThreads,260));
+ timers.push(setInterval(()=>{activeHop=(activeHop+1)%proxyHops.length;updateProxies()},1600));updateProxies();
+ timers.push(setInterval(updateSystem,700));updateSystem();
+ timers.push(setInterval(updateDevices,1100));updateDevices();
+ timers.push(setInterval(updateMid,600));updateMid();
+ timers.push(setInterval(()=>appendText($("#logOut"),realisticLog(),40),220));
+ timers.push(setInterval(()=>appendText($("#flowOut"),"xfer "+pick(VICTIMS).name.split(" ")[0].toLowerCase()+" nach JHG "+R(900)+" KB/s "+R(100)+"%",20),160));
+ permLoop();
+ ["Kamerazugriff erlaubt","Fotos werden übertragen","Dateisystem gelesen","Mikrofon aufgezeichnet","2FA abgefangen","Standort freigegeben","Schlüsselbund geöffnet","JHG-Zugriff bestätigt"].forEach((msg,i)=>timers.push(setTimeout(()=>showPopup(msg,i+1),2200+i*1600)));
+}
+
+$("#btnAllow").addEventListener("click",()=>approvePermission(PERMISSIONS[(permIndex-1+PERMISSIONS.length)%PERMISSIONS.length]));
+$("#btnDeny").addEventListener("click",()=>{permCard.classList.add("hidden");$("#permstatusTxt").textContent="Anfrage abgelehnt";permStatus.classList.add("show")});
+$("#stop").addEventListener("click",()=>{clearAll();document.querySelectorAll(".pop").forEach(e=>e.remove());$("#stop").hidden=true;$("#intro").style.display="block";$("#introMsg").textContent="Nur ein Scherz. Es wurde nichts gehackt, kopiert oder gelöscht.";$("#again").hidden=false;$("#grid").style.filter="blur(2px) brightness(.5)"});
 $("#again").addEventListener("click",runIntro);
+
+/* Consent-Start */
 if(!localStorage.getItem("terminal_stats_choice_v1")){localStorage.removeItem(analyticsKey);localStorage.removeItem(ipKey);localStorage.removeItem(locationKey);localStorage.removeItem(presenceKey)}
-const oldChoice=readConsent();if(oldChoice&&oldChoice.accepted){syncChoices();if(localStorage.getItem(analyticsKey)==="true")sendVisit(ipChoice.checked,locationChoice.checked,presenceChoice.checked);startAfterConsent()}else showConsent();
+const oldChoice=readConsent();
+if(oldChoice&&oldChoice.accepted){syncChoices();if(localStorage.getItem(analyticsKey)==="true")sendVisit(ipChoice.checked,locationChoice.checked,presenceChoice.checked);startAfterConsent()}
+else showConsent();
 </script>
 </body>
 </html>
