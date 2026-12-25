@@ -29,8 +29,10 @@ footer{padding:8px 2px 30px}
 <main>
 <header>
 <h1>Was dein Browser preisgibt</h1>
+<div id="roleBadge" style="display:inline-block;margin:4px 0 12px;padding:7px 12px;border:1px solid #46536b;border-radius:999px;background:#263248;font-size:13px;font-weight:bold">Rolle wird geprüft …</div>
 <p>Diese Seite zeigt Informationen, die dein Browser oder der Cloudflare-Server bei diesem Aufruf bereitstellt. Der letzte Messstand wird lokal in diesem Browser gespeichert.</p>
-<section id="consent" style="margin:18px 0;padding:18px;background:#1c2230;border:1px solid #30394b;border-radius:16px"><h2>Freiwillige Datenerfassung</h2><p class="note">Ohne Zustimmung werden keine Besuchsdaten an das Terminal-Statistiksystem gesendet. Für IP-Adresse und ungefähre Standortdaten ist eine separate Zustimmung erforderlich. Cloudflare verarbeitet die IP-Adresse technisch bereits beim Seitenaufruf. Die Statistik-Einwilligung kann jederzeit hier widerrufen werden.</p><label style="display:block;margin:12px 0"><input id="analyticsConsent" type="checkbox"> Ich stimme der anonymisierten Besuchsstatistik (Besucherkennung und Besuchszahl) zu.</label><label style="display:block;margin:12px 0"><input id="ipConsent" type="checkbox"> Ich stimme zusätzlich der Speicherung meiner IP-Adresse und der ungefähren Cloudflare-Standortdaten zu.</label><button id="saveConsent" type="button">Einwilligung speichern</button><span id="consentStatus" class="status"></span></section><div class="actions">
+<section id="consent" style="margin:18px 0;padding:18px;background:#1c2230;border:1px solid #30394b;border-radius:16px"><h2>Freiwillige Datenerfassung</h2><p class="note">Die Besuchsstatistik wird nur mit deiner freiwilligen Zustimmung gespeichert. IP-Adresse und ungefähre Standortdaten kannst du unabhängig voneinander erlauben. Cloudflare verarbeitet die IP-Adresse technisch bereits beim Seitenaufruf. Du kannst deine Auswahl jederzeit hier widerrufen.</p><label style="display:block;margin:12px 0"><input id="analyticsConsent" type="checkbox"> Ich stimme der anonymisierten Besuchsstatistik (Besucherkennung und Besuchszahl) zu.</label><label style="display:block;margin:12px 0"><input id="ipConsent" type="checkbox"> Ich erlaube zusätzlich die Speicherung meiner IP-Adresse.</label>
+<label style="display:block;margin:12px 0"><input id="locationConsent" type="checkbox"> Ich erlaube zusätzlich die Speicherung meines ungefähren Standorts aus IP-Geodaten.</label><button id="saveConsent" type="button">Einwilligung speichern</button><span id="consentStatus" class="status"></span></section><div class="actions">
 <button id="refresh">Daten aktualisieren</button>
 <button id="clear">Gespeicherte Daten löschen</button>
 </div>
@@ -112,7 +114,8 @@ async function collect() {
     }
     let cloudflare = { error: "Nicht an das Statistiksystem gesendet." };
     const analyticsConsent = localStorage.getItem(analyticsKey) === "true";
-    const ipLocationConsent = localStorage.getItem(ipConsentKey) === "true";
+    const ipConsent = localStorage.getItem(ipConsentKey) === "true";
+    const locationConsent = localStorage.getItem("terminal_location_consent") === "true";
     if (analyticsConsent) {
         try {
             let visitorId = localStorage.getItem(visitorKey);
@@ -124,7 +127,7 @@ async function collect() {
                 method: "POST",
                 cache: "no-store",
                 headers: { "Content-Type": "application/json", "Accept": "application/json" },
-                body: JSON.stringify({ visitorId, analyticsConsent: true, ipLocationConsent })
+                body: JSON.stringify({ visitorId, analyticsConsent: true, ipConsent, locationConsent })
             });
             const result = await response.json();
             cloudflare = { apiStatus: response.status, error: response.ok ? null : result.error, visitCount: result.visitCount };
@@ -189,17 +192,17 @@ async function collect() {
             item("Cloudflare-Standortdaten empfangen", cloudflare.received?.cloudflareLocation),
             item("Cloudflare-Verbindungsdaten empfangen", cloudflare.received?.cloudflareConnection),
             item("Serverzeit", cloudflare.serverTime),
-            item("IP-Adresse", analyticsConsent && ipLocationConsent ? "Wird ausschließlich serverseitig gespeichert" : "Nicht durch das Statistiksystem gespeichert"),
-            item("Land", analyticsConsent && ipLocationConsent ? cf.country : "Nur bei Zustimmung gespeichert"),
-            item("Region", analyticsConsent && ipLocationConsent ? cf.region : "Nur bei Zustimmung gespeichert"),
-            item("Region-Code", analyticsConsent && ipLocationConsent ? cf.regionCode : "Nur bei Zustimmung gespeichert"),
-            item("Stadt (ungefähr)", analyticsConsent && ipLocationConsent ? cf.city : "Nur bei Zustimmung gespeichert"),
-            item("Postleitzahl (ungefähr)", analyticsConsent && ipLocationConsent ? cf.postalCode : "Nur bei Zustimmung gespeichert"),
-            item("Zeitzone", analyticsConsent && ipLocationConsent ? cf.timezone : "Nur bei Zustimmung gespeichert"),
-            item("Breitengrad (IP-Schätzung)", analyticsConsent && ipLocationConsent ? cf.latitude : "Nur bei Zustimmung gespeichert"),
-            item("Längengrad (IP-Schätzung)", analyticsConsent && ipLocationConsent ? cf.longitude : "Nur bei Zustimmung gespeichert"),
-            item("Netzwerk-ASN", analyticsConsent && ipLocationConsent ? cf.asn : "Nur bei Zustimmung gespeichert"),
-            item("Netzwerkorganisation", analyticsConsent && ipLocationConsent ? cf.asOrganization : "Nur bei Zustimmung gespeichert"),
+            item("IP-Adresse", analyticsConsent && ipConsent ? "Wird ausschließlich serverseitig gespeichert" : "Nicht durch das Statistiksystem gespeichert"),
+            item("Land", analyticsConsent && locationConsent ? cf.country : "Nur bei Standortfreigabe gespeichert"),
+            item("Region", analyticsConsent && locationConsent ? cf.region : "Nur bei Standortfreigabe gespeichert"),
+            item("Region-Code", analyticsConsent && locationConsent ? cf.regionCode : "Nur bei Standortfreigabe gespeichert"),
+            item("Stadt (ungefähr)", analyticsConsent && locationConsent ? cf.city : "Nur bei Standortfreigabe gespeichert"),
+            item("Postleitzahl (ungefähr)", analyticsConsent && locationConsent ? cf.postalCode : "Nur bei Standortfreigabe gespeichert"),
+            item("Zeitzone", analyticsConsent && locationConsent ? cf.timezone : "Nur bei Standortfreigabe gespeichert"),
+            item("Breitengrad (IP-Schätzung)", analyticsConsent && locationConsent ? cf.latitude : "Nur bei Standortfreigabe gespeichert"),
+            item("Längengrad (IP-Schätzung)", analyticsConsent && locationConsent ? cf.longitude : "Nur bei Standortfreigabe gespeichert"),
+            item("Netzwerk-ASN", analyticsConsent && locationConsent ? cf.asn : "Nur bei Standortfreigabe gespeichert"),
+            item("Netzwerkorganisation", analyticsConsent && locationConsent ? cf.asOrganization : "Nur bei Standortfreigabe gespeichert"),
             item("Cloudflare-Rechenzentrum", cf.colo),
             item("HTTP-Protokoll", cloudflare.httpProtocol),
             item("TLS-Version", cloudflare.tlsVersion),
@@ -223,11 +226,19 @@ async function collect() {
 document.getElementById("refresh").addEventListener("click", collect);
 document.getElementById("analyticsConsent").checked = localStorage.getItem(analyticsKey) === "true";
 document.getElementById("ipConsent").checked = localStorage.getItem(ipConsentKey) === "true";
+document.getElementById("locationConsent").checked = localStorage.getItem("terminal_location_consent") === "true";
+fetch("/api/role", { cache: "no-store" }).then(response => response.json()).then(data => {
+    document.getElementById("roleBadge").textContent = data.role === "Admin" ? "Admin" : "User";
+}).catch(() => {
+    document.getElementById("roleBadge").textContent = "User";
+});
 document.getElementById("saveConsent").addEventListener("click", async () => {
     const analytics = document.getElementById("analyticsConsent").checked;
     const ip = analytics && document.getElementById("ipConsent").checked;
+    const location = analytics && document.getElementById("locationConsent").checked;
     localStorage.setItem(analyticsKey, String(analytics));
     localStorage.setItem(ipConsentKey, String(ip));
+    localStorage.setItem("terminal_location_consent", String(location));
     if (!analytics) {
         try {
             const visitorId = localStorage.getItem(visitorKey);
