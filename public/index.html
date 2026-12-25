@@ -26,7 +26,7 @@ button:hover{background:#111;border-color:#888;color:#fff}
 #cursor.clicking{animation:cursorClick .18s ease-out}
 @keyframes cursorClick{50%{transform:scale(.85)}}@keyframes pulse{50%{opacity:.3}}@keyframes blink{50%{opacity:0}}
 #intro{position:fixed;inset:0;display:grid;place-content:center;padding:16px;background:#000;z-index:10;overflow:hidden}
-#boot{width:min(1180px,97vw);height:min(82vh,760px);border:1px solid #2a5a3a;background:#000;padding:18px 24px;font-size:14px;position:relative;display:flex;flex-direction:column}
+#boot{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(1180px,97vw);height:min(82vh,760px);border:1px solid #2a5a3a;background:#000;padding:18px 24px;font-size:14px;display:flex;flex-direction:column}
 #boot .bar{display:flex;gap:6px;margin-bottom:12px;flex:0 0 auto}
 #boot .bar i{width:10px;height:10px;border-radius:50%;background:#333;display:inline-block}
 #boot .bar i:nth-child(1){background:#e06060}#boot .bar i:nth-child(2){background:#e0c060}#boot .bar i:nth-child(3){background:#60c060}
