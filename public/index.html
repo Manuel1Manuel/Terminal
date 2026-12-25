@@ -89,7 +89,7 @@ const analyticsKey="terminal_analytics_consent";
 const ipKey="terminal_ip_location_consent";
 const locationKey="terminal_location_consent";
 const visitorKey="terminal_visitor_id";
-const consentKey="terminal_consent_choice_v1";
+const consentKey="terminal_consent_choice_v2";
 const modal=document.getElementById("consentModal");
 const settings=document.getElementById("settings");
 const analyticsChoice=document.getElementById("analyticsChoice");
@@ -99,16 +99,8 @@ const locationChoice=document.getElementById("locationChoice");
 function readChoice(){
     try{
         const saved=JSON.parse(localStorage.getItem(consentKey)||"null");
-        if(saved&&saved.version===1)return saved;
+        if(saved&&saved.version===2)return saved;
     }catch{}
-    if(localStorage.getItem(analyticsKey)!==null){
-        return {
-            version:1,
-            analytics:localStorage.getItem(analyticsKey)==="true",
-            ip:localStorage.getItem(ipKey)==="true",
-            location:localStorage.getItem(locationKey)==="true"
-        };
-    }
     return null;
 }
 function syncChoices(){
@@ -139,7 +131,7 @@ function saveChoice(analytics,ip,location){
     localStorage.setItem(ipKey,String(ip));
     localStorage.setItem(locationKey,String(location));
     localStorage.setItem(consentKey,JSON.stringify({
-        version:1,
+        version:2,
         analytics,
         ip,
         location,
