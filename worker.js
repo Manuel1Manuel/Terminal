@@ -209,6 +209,37 @@ async function adminLogin(request, env) {
   });
 }
 
+async function adminUpdateVisitor(request, env) {
+  if (request.method !== "POST" || !sameOrigin(request)) return json({ ok: false, error: "Ungültige Anfrage." }, 403);
+  if (!env.DB || !env.ADMIN_CODE) return json({ ok: false, error: "Admin-System ist nicht eingerichtet." }, 503);
+  if (!(await validSession(request, env.ADMIN_CODE))) return json({ ok: false, error: "Nicht angemeldet." }, 401);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: "Ungültige Anfrage." }, 400); }
+  const visitorId = typeof body.visitorId === "string" && /^[a-f0-9-]{36}$/i.test(body.visitorId) ? body.visitorId : null;
+  const adminNote = typeof body.adminNote === "string" ? body.adminNote.trim().slice(0, 2000) : "";
+  const displayNote = typeof body.displayNote === "string" ? body.displayNote.trim().slice(0, 500) : "";
+  const customNumber = body.customNumber === null || body.customNumber === "" ? null : Number(body.customNumber);
+  if (!visitorId || (customNumber !== null && (!Number.isFinite(customNumber) || Math.abs(customNumber) > 1000000000))) return json({ ok: false, error: "Ungültige Eingaben." }, 400);
+  try {
+    const result = await env.DB.prepare("UPDATE visitors SET admin_note = ?, display_note = ?, custom_number = ? WHERE visitor_id = ?").bind(adminNote, displayNote, customNumber, visitorId).run();
+    if (!result.meta?.changes) return json({ ok: false, error: "Besucher nicht gefunden." }, 404);
+    return json({ ok: true });
+  } catch { return json({ ok: false, error: "Änderungen konnten nicht gespeichert werden." }, 500); }
+}
+
+async function customerNote(request, env) {
+  if (request.method !== "POST" || !sameOrigin(request)) return json({ ok: false, error: "Ungültige Anfrage." }, 403);
+  if (!env.DB) return json({ ok: false, error: "Datenbank ist nicht eingerichtet." }, 503);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: "Ungültige Anfrage." }, 400); }
+  const visitorId = typeof body.visitorId === "string" && /^[a-f0-9-]{36}$/i.test(body.visitorId) ? body.visitorId : null;
+  if (!visitorId) return json({ ok: false, error: "Ungültige Besucherkennung." }, 400);
+  try {
+    const row = await env.DB.prepare("SELECT display_note FROM visitors WHERE visitor_id = ? AND analytics_consent = 1").bind(visitorId).first();
+    return json({ ok: true, displayNote: row?.display_note || "" });
+  } catch { return json({ ok: false, error: "Nachricht konnte nicht geladen werden." }, 500); }
+}
+
 async function adminData(request, env) {
   if (request.method !== "GET") return json({ ok: false, error: "Method not allowed" }, 405, { Allow: "GET" });
   if (!env.DB || !env.ADMIN_CODE) return json({ ok: false, error: "Admin-System ist nicht eingerichtet." }, 503);
@@ -216,7 +247,7 @@ async function adminData(request, env) {
   try {
     const result = await env.DB.prepare(`
       SELECT visitor_id, first_seen, last_seen, visit_count, ip_address, ip_consent,
-             location_json, location_consent
+             location_json, location_consent, admin_note, display_note, custom_number
       FROM visitors
       ORDER BY last_seen DESC
       LIMIT 500
@@ -266,6 +297,10 @@ export default {
     if (url.pathname === "/api/admin/login") return adminLogin(request, env);
 
     if (url.pathname === "/api/admin/data") return adminData(request, env);
+
+    if (url.pathname === "/api/admin/update-visitor") return adminUpdateVisitor(request, env);
+
+    if (url.pathname === "/api/customer-note") return customerNote(request, env);
 
     if (url.pathname === "/api/admin/logout") {
       if (request.method !== "POST" || !sameOrigin(request)) return json({ ok: false, error: "Ungültige Anfrage." }, 403);
