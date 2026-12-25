@@ -40,6 +40,12 @@ canvas{display:block;width:100%;min-width:320px;height:190px}
 .range-row input{flex:1;min-width:160px;margin:0}
 .range-value{font-size:13px;color:#dce7f8;min-width:130px;text-align:right}
 .empty{padding:18px;border:1px dashed #46536b;border-radius:10px;color:#aab4c8;font-size:14px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:18px 0}
+.note-field{display:flex;flex-direction:column;gap:7px;color:#cbd6e8;font-size:13px}
+.note-field textarea,.note-field input{width:100%;min-height:44px;padding:11px;border-radius:9px;border:1px solid #46536b;background:#151b27;color:white;font:inherit;margin:0}
+.note-field textarea{min-height:92px;resize:vertical}
+.note-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.note-status{font-size:13px;color:#aab4c8}
 .hidden{display:none}
 #status,#loginStatus{min-height:22px;color:#b8c8e2;font-size:13px}
 @media(max-width:520px){body{padding:20px 12px}.summary{grid-template-columns:1fr}.visitor{padding:15px}.range-value{text-align:left}}
@@ -170,6 +176,28 @@ async function load(){
    range.addEventListener("input",render);render();
   }
   card.append(node("p","Hinweis: Ein fehlendes Lebenszeichen wird nach 45 Sekunden als LOW gewertet. Beim Schließen eines Tabs kann die Statusänderung verzögert eintreffen.","muted"));
+  const notes=node("section","","notes");
+  const adminLabel=node("label","Interne Admin-Notiz");adminLabel.className="note-field";
+  const adminInput=document.createElement("textarea");adminInput.maxLength=2000;adminInput.value=visitor.admin_note||"";adminInput.placeholder="Nur für Admin sichtbar";adminLabel.append(adminInput);
+  const displayLabel=node("label","Anzeigenotiz für diesen Besucher");displayLabel.className="note-field";
+  const displayInput=document.createElement("textarea");displayInput.maxLength=500;displayInput.value=visitor.display_note||"";displayInput.placeholder="Wird auf der User-Seite angezeigt";displayLabel.append(displayInput);
+  const numberLabel=node("label","Zahl / Wert");numberLabel.className="note-field";
+  const numberInput=document.createElement("input");numberInput.type="number";numberInput.step="any";numberInput.value=visitor.custom_number??"";numberInput.placeholder="Beliebige Zahl";numberLabel.append(numberInput);
+  notes.append(adminLabel,displayLabel,numberLabel);card.append(notes);
+  const noteActions=node("div","","note-actions");
+  const saveButton=node("button","Notizen speichern");
+  const noteStatus=node("span","","note-status");
+  saveButton.addEventListener("click",async()=>{
+   saveButton.disabled=true;noteStatus.textContent="Speichert …";
+   try{
+    const response=await fetch("/api/admin/update-visitor",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:visitor.visitor_id,adminNote:adminInput.value,displayNote:displayInput.value,customNumber:numberInput.value===""?null:Number(numberInput.value)})});
+    const result=await response.json();
+    if(!response.ok||!result.ok)throw new Error(result.error||"Speichern fehlgeschlagen");
+    noteStatus.textContent="Gespeichert.";
+   }catch(error){noteStatus.textContent=error.message}
+   finally{saveButton.disabled=false}
+  });
+  noteActions.append(saveButton,noteStatus);card.append(noteActions);
   visitorsElement.append(card);
  }
  statusElement.textContent="Zuletzt aktualisiert: "+new Date().toLocaleTimeString("de-DE");
