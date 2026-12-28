@@ -300,7 +300,7 @@ test('Vorauszug gegen Bot: gesetzt, während der Bot denkt, danach ausgeführt; 
   await spiel.starteBot({ botId: 'x', color: 'w', time: null });
   await ziehe('e2', 'e4');
   await ziehe('g1', 'f3'); // Bot denkt noch
-  assert.deepEqual(spiel.vorauszug, { from: 'g1', to: 'f3', promotion: undefined });
+  assert.deepEqual(spiel.vorauszug, { from: 'g1', to: 'f3' });
   await bis(() => spiel.zuege.length >= 3);
   assert.equal(spiel.zuege[2].san, 'Nf3');
   assert.equal(spiel.vorauszug, null);

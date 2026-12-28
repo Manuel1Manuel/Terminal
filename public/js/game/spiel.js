@@ -273,12 +273,15 @@ export class Spiel extends EventTarget {
     const passende = this.moegliche(from).filter((z) => z.to === to);
     if (!passende.length) return this.brett.rejectMove();
     if (this.wartetAufGegner) {
-      this.brett.rejectMove(); // die Figur bleibt stehen, bis der Gegner gezogen hat
       const figur = this.chess.get(from);
       const umwandeln = figur?.type === 'p' && (to[1] === '8' || to[1] === '1');
+      // Die Figur bleibt stehen, bis der Gegner gezogen hat. Erst markieren: So erkennt das Brett den Vorauszug und klingt nicht nach Fehler.
+      if (!umwandeln) this.setzeVorauszug({ from, to });
+      this.brett.rejectMove();
+      if (!umwandeln) return;
       const { lauf } = this;
-      const promotion = umwandeln ? await this.frageUmwandlung() : undefined;
-      if (lauf !== this.lauf || !this.aktiv || !this.live || !this.vorauszugAn || (umwandeln && !promotion)) return;
+      const promotion = await this.frageUmwandlung();
+      if (lauf !== this.lauf || !this.aktiv || !this.live || !this.vorauszugAn || !promotion) return;
       this.setzeVorauszug({ from, to, promotion });
       this.spieleVorauszug(); // der Gegner kann gezogen haben, während die Auswahl offen war
       return;

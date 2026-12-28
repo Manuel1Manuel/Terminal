@@ -119,7 +119,7 @@ function richteAnsichtenEin(brett, overlay) {
   async function wechsle(ansicht) {
     try {
       const sichtbar = await ansichten.zeige(ansicht);
-      if (sichtbar) overlay.setLoading(null);
+      if (sichtbar) { overlay.setLoading(null); passeRandAn(); }
     } catch (f) {
       console.error(f);
       const andere = ansicht === '3d' ? '2d' : '3d';
@@ -129,7 +129,35 @@ function richteAnsichtenEin(brett, overlay) {
       overlay.toast(ansicht === '3d' ? '3D ist auf diesem Gerät nicht verfügbar.' : 'Die 2D-Ansicht konnte nicht geladen werden.', 'fehler');
     }
   }
-  return { ansichten, wechsle };
+
+  /** Sagt der 3D-Bühne, welchen Rand die Bedienelemente belegen, damit das Brett in der freien Fläche steht. */
+  function passeRandAn() {
+    const buehne = ansichten.geladen['3d'];
+    if (!buehne?.setViewInsets || ansichten.aktuelle !== '3d') return;
+    const kasten = (wahl) => {
+      const r = document.querySelector(wahl)?.getBoundingClientRect();
+      return r && r.width && r.height ? r : null;
+    };
+    const rand = { left: 0, right: 0, top: 0, bottom: 0 };
+    const rechts = kasten('.spiel .spalte-rechts');
+    if (rechts) {
+      if (innerWidth > innerHeight) {
+        rand.right = Math.min(innerWidth * 0.4, innerWidth - rechts.left);
+      } else {
+        const schilde = [...document.querySelectorAll('.spiel .spalte-links > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+        const oben = schilde.filter((r) => r.bottom < innerHeight / 2);
+        const unten = [rechts, ...schilde].filter((r) => r.top > innerHeight / 2);
+        rand.top = Math.min(innerHeight * 0.25, Math.max(0, ...oben.map((r) => r.bottom)));
+        rand.bottom = Math.min(innerHeight * 0.45, innerHeight - Math.min(innerHeight, ...unten.map((r) => r.top)));
+      }
+    }
+    buehne.setViewInsets(rand);
+  }
+  const waechter = new ResizeObserver(passeRandAn);
+  for (const e of document.querySelectorAll('.spiel, .spiel .spalte-rechts, .spiel .spalte-links')) waechter.observe(e);
+  addEventListener('resize', passeRandAn);
+
+  return { ansichten, wechsle, passeRandAn };
 }
 
 /** Konten sind ein Zusatz: Fällt das Modul oder der Server dafür aus, spielt man als Gast. */
