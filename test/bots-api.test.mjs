@@ -73,7 +73,7 @@ test('Zeitplanung: natuerlich ohne Druck, schnell bei knapper Uhr', () => {
     assert.ok(a.showMs >= 400 && a.showMs <= 3000 && a.hardMs <= 3000);
     const b = planTime(p, { fen: 'x w', moves: [], wtime: 3000, btime: 60000, winc: 0, binc: 0 });
     assert.ok(b.showMs <= 100 && b.hardMs <= 130, JSON.stringify(b));
-    const c = planTime(p, { fen: 'x b', moves: [], wtime: 1, btime: 300000, winc: 0, binc: 0 });
+    const c = planTime(p, { fen: 'x b - -', moves: [], wtime: 1, btime: 300000, winc: 0, binc: 0 });
     assert.ok(c.showMs >= 400);
   }
 });
@@ -94,7 +94,7 @@ test('Worker: Zug, schneller Abbruch, Weiterarbeit, Neustart nach Fehler', async
   const bot = createBot('theodora');
   const fen = 'r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10';
   const p = bot.getMove({ fen, moves: [] });
-  await new Promise((r) => setTimeout(r, 700));
+  await new Promise((r) => setTimeout(r, 250));
   let t = performance.now();
   bot.stop();
   const a = await p;

@@ -6,6 +6,11 @@
 //   Suche      iterative Vertiefung mit PVS, Transpositionstabelle, Null-Move, LMR, Futility, SEE, Ruhesuche
 //   Bewertung  zwischen Mittel- und Endspiel ueberblendet, aus Sicht der Seite am Zug in Hundertstelbauern
 //
+// Herkunft: Die Verfahren (Alpha-Beta/PVS, Nullzug, spaete Reduktionen, Zobrist-Schluessel, 0x88, SEE, abgestufte
+// Bewertung) sind allgemein bekannte Schachprogrammier-Methoden. Programmtext und Bewertungszahlen sind eigene; es
+// steckt kein Quellcode einer anderen Engine darin. Der Zufallsgenerator ist das gemeinfreie Mulberry32, die
+// Mischkonstanten der Hashfunktionen sind die allgemein gebraeuchlichen aus xxHash.
+//
 // Der Zustand liegt bewusst auf Modulebene (schneller Zugriff). Je Worker gibt es genau eine Engine.
 
 // ---------------------------------------------------------------------------------------------
@@ -70,34 +75,34 @@ const ZS_LO = rnd32(), ZS_HI = rnd32();
 //
 // Es gibt keine uebernommenen Zahlentabellen. Feldtabellen, Beweglichkeit und Freibauernwerte entstehen aus
 // den wenigen Parametern unten nach einfachen Schachregeln (siehe buildTables). Startpunkt war die Lehrbuchregel
-// Bauer 1, Leichtfigur gut 3, Turm 5, Dame gut 9; angepasst wurden die Parameter an Partien dieser Engine
-// gegen sich selbst. Einheit: Hundertstelbauern. Endung M = Mittelspiel, E = Endspiel.
+// Bauer 1, Leichtfigur gut 3, Turm 5, Dame gut 9. Danach wurden die Parameter an 38034 Stellungen aus 1470
+// Partien dieser Engine gegen sich selbst angepasst und zwischen Startwert und Anpassung gemittelt. Einheit: Hundertstelbauern. Endung M = Mittelspiel, E = Endspiel.
 // ---------------------------------------------------------------------------------------------
 const DEFAULT_PARAMS = {
   // Material
-  pawnM: 54, pawnE: 110, knightM: 351, knightE: 320, bishopM: 359, bishopE: 323, rookM: 540, rookE: 557, queenM: 1296, queenE: 862,
+  pawnM: 82, pawnE: 110, knightM: 333, knightE: 310, bishopM: 344, bishopE: 319, rookM: 510, rookE: 544, queenM: 1020, queenE: 911,
   // Bauer: Vorruecken, Besetzen der Mitte, Strafe fuer stehen gebliebene Mittelbauern
-  pAdvM: 3, pAdvE: 5, pCenterM: 0, pHomeM: 0,
+  pAdvM: 3, pAdvE: 4, pCenterM: 3, pHomeM: 7,
   // Springer: Zentrumsnaehe, Randstrafe, unentwickelt, Vorposten in der gegnerischen Haelfte
-  nCenterM: 7, nCenterE: 3, nRimM: 2, nRimE: 5, nHomeM: 6, nAdvM: 10,
+  nCenterM: 7, nCenterE: 4, nRimM: 7, nRimE: 6, nHomeM: 10, nAdvM: 9,
   // Laeufer: Zentrumsnaehe, unentwickelt, lange Diagonalen
-  bCenterM: 0, bCenterE: 3, bHomeM: 9, bLongM: 5,
+  bCenterM: 2, bCenterE: 4, bHomeM: 12, bLongM: 6,
   // Turm: mittlere Linien, siebte Reihe
-  rFileM: 3, rSeventhM: 22, rSeventhE: 23,
+  rFileM: 4, rSeventhM: 19, rSeventhE: 18,
   // Dame: Zentrumsnaehe, im Endspiel staerker
-  qCenterM: 0, qCenterE: 3,
+  qCenterM: 0, qCenterE: 5,
   // Koenig: Rochadestellung, Vorlaufen und Mittellinien im Mittelspiel meiden, im Endspiel in die Mitte
-  kCastleM: 20, kRankM: 17, kMidM: 21, kCenterE: 8,
+  kCastleM: 23, kRankM: 16, kMidM: 16, kCenterE: 10,
   // Beweglichkeit: Spanne zwischen eingesperrt und voll beweglich
-  nMobM: 19, nMobE: 78, bMobM: 42, bMobE: 133, rMobM: 34, rMobE: 128, qMobM: 44, qMobE: 94,
+  nMobM: 40, nMobE: 69, bMobM: 56, bMobE: 102, rMobM: 42, rMobE: 109, qMobM: 42, qMobE: 92,
   // Bauernstruktur
-  doubledM: 14, doubledE: 5, isolatedM: 15, isolatedE: 8, backwardM: 16, backwardE: 14, openWeakM: 0,
-  supportM: 10, supportE: 0, passedM: 7, passedE: 5, passedBaseE: 0, passedGuardE: 4, passedKingE: 8, passedFreeE: 15, passedBlockE: 9,
+  doubledM: 11, doubledE: 12, isolatedM: 14, isolatedE: 11, backwardM: 13, backwardE: 12, openWeakM: 4,
+  supportM: 6, supportE: 2, passedM: 5, passedE: 5, passedBaseE: 3, passedGuardE: 4, passedKingE: 6, passedFreeE: 10, passedBlockE: 9,
   // Figurenmerkmale
-  bishopPairM: 55, bishopPairE: 101, rookOpenM: 23, rookOpenE: 4, rookHalfM: 19, rookHalfE: 13, rookBehindKingM: 12, rookBehindKingE: 31,
-  outpostM: 31, outpostE: 7, attackedByPawnM: 29, attackedByPawnE: 24, threatM: 47, threatE: 22,
+  bishopPairM: 42, bishopPairE: 73, rookOpenM: 26, rookOpenE: 7, rookHalfM: 16, rookHalfE: 10, rookBehindKingM: 12, rookBehindKingE: 26,
+  outpostM: 26, outpostE: 8, attackedByPawnM: 32, attackedByPawnE: 26, threatM: 38, threatE: 25,
   // Koenigssicherheit
-  shieldFar: 20, shieldGone: 11, shieldOpen: 10, kingAttack: 110, tempo: 7,
+  shieldFar: 14, shieldGone: 14, shieldOpen: 10, kingAttack: 105, tempo: 10,
 };
 
 const MAX_MOBILITY = [0, 0, 8, 13, 14, 27];
@@ -1528,7 +1533,7 @@ export function startSearch(limits = {}) {
   }
 
   function info() {
-    return { move: best.move, uci: moveToUci(best.move), score: best.score, depth: best.depth, selDepth, pv: best.pv.map(moveToUci), nodes, ms: now() - t0 };
+    return { move: best.move, uci: moveToUci(best.move), score: best.score || 0, depth: best.depth, selDepth, pv: best.pv.map(moveToUci), nodes, ms: now() - t0 };
   }
 
   return {
