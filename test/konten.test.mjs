@@ -21,7 +21,6 @@ let ausgabe = '';
 const EINSTIEG = `
 import { Konten as Echt, behandleKonto, leseSitzung, istNameVergeben, ipMerkmal } from './worker/konten.js';
 import { pruefeName, pruefePasswort, vergleichsform } from './worker/konten-regeln.js';
-import { PERSONAS } from './public/js/bots/personas.js';
 export class Konten extends Echt {
   async testSql(befehl, werte) { return JSON.parse(JSON.stringify(this.ctx.storage.sql.exec(befehl, ...werte).toArray(), (k, v) => v instanceof ArrayBuffer ? 'hex:' + new Uint8Array(v).toHex() : v)); }
   async testAlarm() { await this.alarm(); return this.ctx.storage.getAlarm(); }
@@ -35,7 +34,7 @@ export default { async fetch(request, env, ctx) {
   if (url.pathname === '/test/vergeben') return Response.json(await istNameVergeben(url.searchParams.get('name'), env));
   if (url.pathname === '/test/regeln') {
     const { namen = [], passwoerter = [], ips = [] } = await request.json();
-    return Response.json({ namen: namen.map((n) => pruefeName(n)), formen: namen.map(vergleichsform), passwoerter: passwoerter.map(([p, n]) => pruefePasswort(p, n)), ips: ips.map(ipMerkmal), bots: PERSONAS.map((p) => pruefeName(p.name)) });
+    return Response.json({ namen: namen.map((n) => pruefeName(n)), formen: namen.map(vergleichsform), passwoerter: passwoerter.map(([p, n]) => pruefePasswort(p, n)), ips: ips.map(ipMerkmal) });
   }
   const kopf = new Headers(request.headers);
   if (kopf.has('x-test-ip')) kopf.set('cf-connecting-ip', kopf.get('x-test-ip'));
@@ -127,10 +126,9 @@ test('Namens- und Passwortregeln', async () => {
   const passwoerter = [['kurz', 'Mia'], ['1234567890', 'Mia'], ['Passwort123', 'Mia'], ['Passwort123!', 'Mia'], ['aaaaaaaaaaaaaa', 'Mia'], ['MaxMustermann12', 'MaxMustermann'], ['x'.repeat(100) + 'abc'.repeat(60), 'Mia'], ['laterne moos kiesel', 'Mia'], ['äöüßäöüß12', 'Mia'], ['ghijklmnopq', 'Mia']];
   const ips = ['203.0.113.9', '2001:db8:0:1:aaaa::1', '2001:0db8:0000:0001:bbbb:1:2:3', '2001:db8::1', '::1', null, '::ffff:203.0.113.9'];
   const r = await (await fetch(`${BASIS}/test/regeln`, { method: 'POST', body: JSON.stringify({ namen, passwoerter, ips }) })).json();
-  assert.deepEqual(r.namen.map((n) => n.fehler?.code ?? 'ok'), ['ok', 'name-kurz', 'name-lang', 'name-zeichen', 'name-zeichen', 'name-zeichen', 'name-gesperrt', 'name-gesperrt', 'name-gesperrt', 'name-gesperrt', 'name-gesperrt', 'name-gesperrt', 'ok', 'ok', 'name-zeichen', 'ok']);
+  assert.deepEqual(r.namen.map((n) => n.fehler?.code ?? 'ok'), ['ok', 'name-kurz', 'name-lang', 'name-zeichen', 'name-zeichen', 'name-zeichen', 'name-gesperrt', 'name-gesperrt', 'name-gesperrt', 'name-gesperrt', 'ok', 'ok', 'ok', 'ok', 'name-zeichen', 'ok']);
   assert.equal(r.formen[0], 'jürgen_7');
   assert.deepEqual(r.passwoerter.map((p) => p?.code ?? 'ok'), ['passwort-kurz', 'passwort-haeufig', 'passwort-haeufig', 'passwort-haeufig', 'passwort-haeufig', 'passwort-name', 'passwort-lang', 'ok', 'ok', 'passwort-haeufig']);
-  assert.ok(r.bots.length >= 8 && r.bots.every((b) => b.fehler?.code === 'name-gesperrt'), 'alle Botnamen gesperrt');
   assert.equal(r.ips[1], r.ips[2]);
   assert.notEqual(r.ips[1], r.ips[3]);
   assert.deepEqual([r.ips[0], r.ips[5], r.ips[6]], ['203.0.113.9', 'lokal', '203.0.113.9']);
@@ -184,7 +182,8 @@ test('Namenskollision: Varianten und gleichzeitig', async () => {
     assert.equal((await b.post('name-pruefen', { name })).frei, false);
   }
   assert.deepEqual((({ frei }) => ({ frei }))(await b.post('name-pruefen', { name: 'Nils_Olaf' })), { frei: true });
-  assert.equal((await b.post('name-pruefen', { name: 'Theodora' })).grund, 'name-gesperrt');
+  assert.equal((await b.post('name-pruefen', { name: 'Moderator' })).grund, 'name-gesperrt');
+  assert.equal((await b.post('name-pruefen', { name: 'Manuel' })).frei, true, 'Botnamen sind nicht gesperrt');
 
   const rennen = await Promise.all(['Rennfahrer', 'rennfahrer', 'RENNFAHRER', 'Rennfahrer', 'renn-fahrer'].map((name) => new Browser().post('registrieren', { name, passwort: PASSWORT })));
   for (const r of rennen) if (r.code) geheimes.push(r.code);

@@ -1,5 +1,4 @@
 // Regeln für Kontonamen und Passwörter.
-import { PERSONAS } from '../public/js/bots/personas.js';
 
 export const NAME_MIN = 3;
 export const NAME_MAX = 20;
@@ -36,14 +35,13 @@ const AMTLICH = [
   'null', 'undefined', 'niemand',
 ];
 const amtlich = new Set(AMTLICH.map(vergleichsform));
-const botnamen = new Set(PERSONAS.flatMap((p) => [vergleichsform(p.name), vergleichsform(p.id)]));
 
-/** "Admin", "admin_1" und "4dmin-" gesperrt; "Emil" gesperrt, "Emil_88" erlaubt. */
+/** "Admin", "admin_1" und "4dmin-" gesperrt. Botnamen sind frei: Es sind Namen echter Mitspieler, und Bots spielen nie online. */
 export function istReserviert(name) {
   const form = vergleichsform(name);
   const ohneBeiwerk = vergleichsform(name.normalize('NFKC').toLowerCase().replace(/[0-9_-]/g, ''));
   const gelesen = vergleichsform(name.toLowerCase().replace(/4/g, 'a').replace(/3/g, 'e').replace(/5/g, 's').replace(/7/g, 't').replace(/[_-]/g, ''));
-  return botnamen.has(form) || amtlich.has(form) || amtlich.has(ohneBeiwerk) || amtlich.has(gelesen);
+  return amtlich.has(form) || amtlich.has(ohneBeiwerk) || amtlich.has(gelesen);
 }
 
 /** -> { name, form } oder { fehler: { code, text } } */
