@@ -6,7 +6,7 @@ const EPS = 1e-6;
 
 /** Detailstufen je Qualität. */
 export const DETAIL = {
-  high: { segments: 72, angle: 15, chord: 0.05, fillet: 2, knightCell: 0.65 },
+  high: { segments: 68, angle: 17, chord: 0.05, fillet: 2, knightCell: 0.65 },
   medium: { segments: 60, angle: 18, chord: 0.08, fillet: 2, knightCell: 0.84 },
   low: { segments: 34, angle: 30, chord: 0.16, fillet: 1, knightCell: 1.2 },
 };
@@ -269,11 +269,11 @@ export class MeshBuilder {
     return this;
   }
 
-  /** Fertige BufferGeometry in Metern. */
-  finish() {
+  /** Fertige BufferGeometry in Metern (scale = 1 behält Millimeter). */
+  finish(scale = 0.001) {
     const g = new THREE.BufferGeometry();
     const pos = new Float32Array(this.pos.length);
-    for (let i = 0; i < pos.length; i++) pos[i] = this.pos[i] * 0.001;
+    for (let i = 0; i < pos.length; i++) pos[i] = this.pos[i] * scale;
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.nor), 3));
     g.setAttribute('aSurf', new THREE.BufferAttribute(new Float32Array(this.srf), 2));

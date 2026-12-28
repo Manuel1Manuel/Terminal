@@ -1,5 +1,7 @@
-// Einstiegspunkt: verbindet Bühne, Oberfläche, Bots, Netz und Ton.
+// Einstiegspunkt: verbindet Brett (2D oder 3D), Oberfläche, Bots, Netz und Ton.
 import { Overlay } from '/js/ui/overlay.js';
+import { kopiere } from '/js/ui/dom.js';
+import { Ansichten, Brett } from '/js/game/brett.js';
 import { Spiel } from '/js/game/spiel.js';
 import * as netz from '/js/net/online.js';
 
@@ -8,15 +10,22 @@ const $ = (id) => document.getElementById(id);
 const istIpad = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const istTelefon = /iPhone|iPod|Android.*Mobile|Mobile.*Android/.test(navigator.userAgent);
 
-/** 'auto' -> passende Stufe. Im Zweifel die niedrigere: flüssig schlägt fein. */
-function passendeQualitaet() {
-  let grafik = '';
+/** Name der Grafikeinheit, '' wenn unbekannt, null ohne WebGL 2. */
+function grafikName() {
   try {
     const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return null;
     const info = gl.getExtension('WEBGL_debug_renderer_info');
-    grafik = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-  } catch { /* dann entscheiden die übrigen Merkmale */ }
+    return name;
+  } catch {
+    return null;
+  }
+}
+
+/** 'auto' -> passende Stufe für die 3D-Ansicht. Im Zweifel die niedrigere: flüssig schlägt fein. */
+function passendeQualitaet(grafik) {
   if (/swiftshader|llvmpipe|software|basic render/i.test(grafik)) return 'low';
   if (istTelefon) return 'low';
   if (istIpad || navigator.maxTouchPoints > 1) return 'medium';
@@ -24,7 +33,7 @@ function passendeQualitaet() {
   if ((navigator.deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4) return 'medium';
   return 'high';
 }
-const stufe = (wahl) => (wahl === 'auto' || !wahl ? passendeQualitaet() : wahl);
+const stufe = (wahl) => (['low', 'medium', 'high'].includes(wahl) ? wahl : passendeQualitaet(grafikName() ?? ''));
 
 function zeigeFehler(titel, text) {
   const el = $('startfehler');
@@ -60,7 +69,7 @@ function richteTonEin(modul, an) {
   return { spiele: (kind, detail) => ruf('play', kind, detail), setzeAn: (wert) => ruf('setEnabled', wert) };
 }
 
-/** Bildschirm anlassen, solange eine Partie läuft (wird beim Verbergen der Seite vom System gelöst). */
+/** Bildschirm anlassen, solange eine Partie läuft (beim Verbergen der Seite löst das System die Sperre). */
 function richteWachhaltenEin(spiel) {
   let sperre = null;
   const pruefe = async () => {
@@ -81,75 +90,106 @@ function setzeRaumAdresse(code) {
   history.replaceState(null, '', url);
 }
 
-async function starte() {
-  const botTeil = await ladeWennMoeglich('/js/bots/bots.js');
-  const bots = botTeil.BOTS ?? [];
-  const overlay = new Overlay($('overlay'), { bots });
-  overlay.setLoading(0.02);
+function richteAnsichtenEin(brett, overlay) {
   const { settings } = overlay;
+  const leinwand = $('szene');
+  // Unsichtbar statt entfernt: Die Bühne braucht beim Aufbau schon die richtige Größe.
+  leinwand.style.visibility = 'hidden';
+  const fortschritt = (p) => { if (overlay.settings.view === '3d') overlay.setLoading(p); };
+  const ansichten = new Ansichten(brett, {
+    '2d': async () => {
+      const { Board2D } = await import('/js/ui/board2d.js');
+      return Board2D.create({ container: overlay.boardSlot, quality: 'high', onProgress: () => {} });
+    },
+    '3d': async () => {
+      if (grafikName() === null) throw new Error('Kein WebGL 2');
+      fortschritt(0.02);
+      const { Stage } = await import('/js/gfx/stage.js');
+      return Stage.create({ canvas: leinwand, quality: stufe(settings.quality), onProgress: (p) => fortschritt(0.05 + 0.95 * p) });
+    },
+  }, (ansicht, ziel) => {
+    leinwand.style.visibility = ansicht === '3d' ? 'visible' : 'hidden';
+    if (ansicht === '3d') {
+      ziel.setSeason(settings.season);
+      ziel.setCameraMode(settings.camera);
+    }
+  });
 
-  const tonTeil = ladeWennMoeglich('/js/audio/sound.js');
-  let stage;
-  try {
-    const { Stage } = await import('/js/gfx/stage.js');
-    stage = await Stage.create({ canvas: $('szene'), quality: stufe(settings.quality), onProgress: (p) => overlay.setLoading(0.05 + 0.95 * p) });
-  } catch (f) {
-    console.error(f);
-    zeigeFehler('Der Raum konnte nicht aufgebaut werden', 'Die 3D-Grafik ist beim Start ausgefallen. Schließe andere Tabs und lade die Seite neu.');
-    window.__fehler = String(f?.stack ?? f);
-    return;
+  /** Zeigt die Ansicht; scheitert sie, bleibt oder kommt die andere. */
+  async function wechsle(ansicht) {
+    try {
+      const sichtbar = await ansichten.zeige(ansicht);
+      if (sichtbar) overlay.setLoading(null);
+    } catch (f) {
+      console.error(f);
+      const andere = ansicht === '3d' ? '2d' : '3d';
+      overlay.setSetting('view', andere, { silent: true });
+      await ansichten.zeige(andere);
+      overlay.setLoading(null);
+      overlay.toast(ansicht === '3d' ? '3D ist auf diesem Gerät nicht verfügbar.' : 'Die 2D-Ansicht konnte nicht geladen werden.', 'fehler');
+    }
   }
-  stage.setSeason(settings.season);
-  stage.setCameraMode(settings.camera);
+  return { ansichten, wechsle };
+}
 
-  const ton = richteTonEin(await tonTeil, settings.sound);
-  stage.addEventListener('sound', ({ detail }) => {
+async function starte() {
+  const [botTeil, tonTeil] = await Promise.all([ladeWennMoeglich('/js/bots/bots.js'), ladeWennMoeglich('/js/audio/sound.js')]);
+  const overlay = new Overlay($('overlay'), { bots: botTeil.BOTS ?? [] });
+  const { settings } = overlay;
+  overlay.setLoading(0.02);
+
+  const brett = new Brett();
+  const { ansichten, wechsle } = richteAnsichtenEin(brett, overlay);
+  await wechsle(settings.view === '3d' ? '3d' : '2d');
+
+  const ton = richteTonEin(tonTeil, settings.sound);
+  brett.addEventListener('sound', ({ detail }) => {
     const { kind, ...rest } = detail ?? {};
     if (kind) ton.spiele(kind, rest);
   });
   $('overlay').addEventListener('click', (e) => { if (e.target.closest?.('button')) ton.spiele('ui'); });
 
   const spiel = new Spiel({
-    stage, overlay, bots, netz, createBot: botTeil.createBot, createAnalyzer: botTeil.createAnalyzer,
-    bewertungAn: settings.evalBar, ton: ton.spiele,
-    kopiere: async (text) => {
-      try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
-    },
+    brett, overlay, bots: botTeil.BOTS, netz, createBot: botTeil.createBot, createAnalyzer: botTeil.createAnalyzer,
+    bewertungAn: settings.evalBar, ton: ton.spiele, kopiere,
     einladung: (code) => `${location.origin}/?raum=${encodeURIComponent(code)}`,
   });
   spiel.addEventListener('raum', ({ detail }) => setzeRaumAdresse(detail.code));
   richteWachhaltenEin(spiel);
 
   overlay.addEventListener('setting', ({ detail: { key, value } }) => {
-    if (key === 'quality') stage.setQuality(stufe(value));
-    if (key === 'season') stage.setSeason(value);
-    if (key === 'camera') stage.setCameraMode(value);
+    const buehne = ansichten.geladen['3d'];
+    if (key === 'view') wechsle(value).catch((f) => { console.error(f); overlay.toast('Die Ansicht konnte nicht gewechselt werden.', 'fehler'); });
+    if (key === 'quality') buehne?.setQuality(stufe(value));
+    if (key === 'season') buehne?.setSeason(value);
+    if (key === 'camera') buehne?.setCameraMode(value);
     if (key === 'sound') ton.setzeAn(value);
     if (key === 'evalBar') spiel.setzeBewertung(value);
   });
   // Die Bühne kann den Kameramodus selbst wechseln (z. B. beim Loslaufen); die Anzeige folgt.
-  stage.addEventListener('camera', ({ detail }) => overlay.setSetting?.('camera', detail?.mode, { silent: true }));
+  brett.addEventListener('camera', ({ detail }) => overlay.setSetting('camera', detail?.mode, { silent: true }));
 
   addEventListener('keydown', (e) => {
     const t = e.target;
     const tippt = t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-    if (tippt || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !/^[1-4]$/.test(e.key)) return;
+    if (ansichten.aktuelle !== '3d' || tippt || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !/^[1-4]$/.test(e.key)) return;
     overlay.setSetting('season', Number(e.key));
   });
-  const pausiere = () => stage.setPaused(document.hidden);
-  document.addEventListener('visibilitychange', pausiere);
+  document.addEventListener('visibilitychange', () => brett.setPaused(document.hidden));
   addEventListener('pagehide', () => spiel.sichere());
 
-  overlay.setLoading(null);
   const code = new URLSearchParams(location.search).get('raum');
   if (code) {
     overlay.showMenu({ view: 'online', code });
-    overlay.setConnection('verbinde');
     spiel.treteBei({ code, name: settings.playerName });
   } else if (!spiel.setzeFort()) {
     overlay.showMenu();
   }
-  window.__app = { stage, overlay, game: spiel };
+  window.__app = {
+    overlay, game: spiel,
+    get board() { return brett.aktiv; },
+    get stage() { return ansichten.geladen['3d'] ?? null; },
+  };
   window.__ready = true;
 }
 

@@ -100,7 +100,13 @@ async function api(request, env, url) {
 
   if (raum) {
     const code = raum[1].toUpperCase();
-    if (!istCode(code)) return fehler(404, 'raum-unbekannt', 'Ungültiger Code.');
+    if (!istCode(code)) {
+      // Ein abgelehnter Handshake wäre für den Browser nicht von einem Netzfehler zu unterscheiden.
+      const [client, server] = Object.values(new WebSocketPair());
+      server.accept();
+      server.close(4404, 'Raum unbekannt');
+      return new Response(null, { status: 101, webSocket: client });
+    }
     return env.GAME_ROOM.get(env.GAME_ROOM.idFromName(code)).fetch(request);
   }
 

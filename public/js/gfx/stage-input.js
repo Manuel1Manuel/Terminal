@@ -8,6 +8,9 @@ const HOCH = { mouse: 0.036, pen: 0.038, touch: 0.05 };
 const OBEN = new THREE.Vector3(0, 1, 0);
 const _p = new THREE.Vector3(), _w = new THREE.Vector3(), _a = new THREE.Vector3(), _q = new THREE.Quaternion(), _g = new THREE.Vector3();
 
+// Bewegungen mit offener Rückmeldung (laufende Züge) dürfen nicht unterbrochen werden
+const belegt = (p) => p.bew.aktiv && !!p.bew.lande;
+
 export class Bedienung {
   constructor({ canvas, kamera, figuren, marken, physik, sende, klang, setModus }) {
     Object.assign(this, { canvas, kamera, figuren, marken, physik, sende, klang, setModus });
@@ -217,7 +220,7 @@ export class Bedienung {
         const nochmal = this._figurBei(ray, this._eigen, 0);
         if (!nochmal) { const b = this._ebene(ray, 0, _g), f = b && punktZuFeld(b.x, b.z); if (f && this.zuege.some((m) => m.to === f)) p = null; }
       }
-      if (p && !p.bew.aktiv) {
+      if (p && !belegt(p)) {
         z.p = p; z.rolle = 'figur'; z.warGewaehlt = this.auswahl === p.feld;
         z.vorher = this.auswahl; z.vorherZuege = this.zuege;
         // Rochade durch Antippen des Turms bleibt möglich: Turm wird erst beim Loslassen gewählt
@@ -325,7 +328,7 @@ export class Bedienung {
   // ---- Ziehen einer Brettfigur ----
   _zugStart(z) {
     const p = z.p;
-    if (!p.feld || !this._eigen(p) || this.figuren.felder.get(p.feld) !== p || p.bew.aktiv) { z.rolle = 'kamera'; return; }
+    if (!p.feld || !this._eigen(p) || this.figuren.felder.get(p.feld) !== p || belegt(p)) { z.rolle = 'kamera'; return; }
     if (this.auswahl !== p.feld) this.waehle(p.feld);
     const ray = this._ziele(z.x0, z.y0), b = this._ebene(ray, 0, _g);
     this.zug = {

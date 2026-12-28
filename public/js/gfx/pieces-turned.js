@@ -116,7 +116,7 @@ function addMitre(mesh, detail) {
   const n = new THREE.Vector3(-Math.sin(tilt), Math.cos(tilt), 0);
   const side = new THREE.Vector3(0, 0, 1);
   const o = new THREE.Vector3(0.3, 52.6, 0);
-  const half = 0.55;                       // halbe Schnittbreite
+  const half = 0.75;                       // halbe Schnittbreite
   const depth = 0.4;                       // Schnittgrund (Abstand vom Zentrum)
   const p = new THREE.Vector3(), dir = new THREE.Vector3();
   const inside = (q) => Math.hypot(q.x, q.z) < mitreRadius(q.y);
@@ -174,7 +174,7 @@ function addMitre(mesh, detail) {
     const q = c.clone().addScaledVector(flat, r);
     const ao = lerp(1, lerp(0.5, 0.03, Math.pow(row.cut, 0.45)), Math.min(1, deep / 1.5));
     return [q.x, q.y, q.z, ao];
-  });
+  }, { flip: true });
 }
 
 function buildRook(mesh, detail) {

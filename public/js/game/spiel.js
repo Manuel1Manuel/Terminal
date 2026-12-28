@@ -21,13 +21,13 @@ const gueltigeZeit = (z) => z === null || (z && Number.isFinite(z.baseMs) && z.b
 
 export class Spiel extends EventTarget {
   /**
-   * @param {object} a stage, overlay, bots [{id,name,elo}], createBot, createAnalyzer,
+   * @param {object} a brett (siehe brett.js), overlay, bots [{id,name,elo}], createBot, createAnalyzer,
    *   netz { erstelleRaum, OnlineRaum, Suche, vergissToken }, ton(kind, detail), kopiere(text), einladung(code) -> URL
    */
   constructor(a) {
     super();
     Object.assign(this, {
-      stage: a.stage, overlay: a.overlay, bots: a.bots ?? [], createBot: a.createBot, createAnalyzer: a.createAnalyzer,
+      brett: a.brett, overlay: a.overlay, bots: a.bots ?? [], createBot: a.createBot, createAnalyzer: a.createAnalyzer,
       netz: a.netz, ton: a.ton ?? (() => {}), kopiere: a.kopiere, einladung: a.einladung ?? ((c) => c),
     });
     this.bewertungAn = Boolean(a.bewertungAn);
@@ -63,7 +63,8 @@ export class Spiel extends EventTarget {
     this.unbestaetigt = null; // eigener Zug, den der Server noch nicht bestätigt hat
     this.angebotSchluessel = '';
     this.letzteSekunde = null;
-    this.bild = {};
+    this.bedienung = null;
+    this.fristEnde = {};
   }
 
   verbindeEreignisse() {
@@ -88,10 +89,10 @@ export class Spiel extends EventTarget {
     o('chat', (d) => { if (this.raum && !this.raum.chat(d.text)) this.overlay.toast('Keine Verbindung', 'fehler'); });
     o('copy-pgn', () => this.kopierePgn());
     o('analyse', () => this.starteAnalyse());
-    this.stage.addEventListener('move', (e) => {
-      this.zugVomBrett(e.detail).catch((f) => { this.stage.rejectMove(); this.stoerung(f); });
+    this.brett.addEventListener('move', (e) => {
+      this.zugVomBrett(e.detail).catch((f) => { this.brett.rejectMove(); this.stoerung(f); });
     });
-    this.stage.addEventListener('select', (e) => {
+    this.brett.addEventListener('select', (e) => {
       // Tippen ins Leere verwirft den Vorauszug; das Loslassen direkt nach dem Setzen zählt nicht.
       if (this.vorauszug && !e.detail?.square && Date.now() - this.vorauszugSeit > 300) this.setzeVorauszug(null);
     });
@@ -128,7 +129,7 @@ export class Spiel extends EventTarget {
     this.ausrichtung = ausrichtung ?? meineFarbe ?? 'w';
     this.uhrNach = [this.uhr.zeiten()];
     this.overlay.showGame({ mode: modus, white: namen.w, black: namen.b, myColor: meineFarbe, orientation: this.ausrichtung, spectator: zuschauer });
-    this.stage.setOrientation(this.ausrichtung, { animate: true });
+    this.brett.setOrientation(this.ausrichtung, { animate: true });
     this.dispatchEvent(new CustomEvent('partie', { detail: { modus } }));
   }
 
@@ -203,17 +204,17 @@ export class Spiel extends EventTarget {
 
   /** Bühnenbefehle laufen nacheinander; Befehle einer verlassenen Partie verfallen. */
   buehne(fn, fenDanach) {
-    const lauf = this.lauf;
+    const { lauf } = this;
     this.warteschlange = this.warteschlange.then(async () => {
       if (lauf !== this.lauf) return;
       let uhr;
       const zuLange = new Promise((r) => { uhr = setTimeout(() => r('zu lange'), BUEHNE_MAX_MS); });
       try {
         const ausgang = await Promise.race([fn(), zuLange]);
-        if (ausgang === 'zu lange' && fenDanach && lauf === this.lauf) this.stage.setPosition(fenDanach, { animate: false });
+        if (ausgang === 'zu lange' && fenDanach && lauf === this.lauf) this.brett.setPosition(fenDanach, { animate: false });
       } catch (f) {
         console.error('Bühne:', f);
-        if (fenDanach && lauf === this.lauf) this.stage.setPosition(fenDanach, { animate: false });
+        if (fenDanach && lauf === this.lauf) this.brett.setPosition(fenDanach, { animate: false });
       } finally {
         clearTimeout(uhr);
       }
@@ -223,7 +224,7 @@ export class Spiel extends EventTarget {
 
   zeigeStellung(animate) {
     const fen = this.fenBei(this.sichtPly);
-    this.buehne(() => this.stage.setPosition(fen, { animate }));
+    this.buehne(() => this.brett.setPosition(fen, { animate }));
     this.markiere();
   }
 
@@ -231,7 +232,7 @@ export class Spiel extends EventTarget {
     const ply = this.sichtPly;
     const letzter = this.zuege[ply - 1];
     const eigene = this.live && !this.ende;
-    this.stage.setHighlights({
+    this.brett.setHighlights({
       lastMove: letzter ? { from: letzter.from, to: letzter.to } : null,
       check: schachFeld(this.fenBei(ply)),
       hint: this.tipp && this.tipp.ply === ply ? { from: this.tipp.from, to: this.tipp.to } : null,
@@ -246,7 +247,11 @@ export class Spiel extends EventTarget {
       if (this.modus === 'lokal') farben = [this.amZug];
       else if (this.modus === 'online' || this.amZug === this.meineFarbe) farben = [this.meineFarbe];
     }
-    this.stage.setInteractive({ colors: farben, legalMoves: (feld) => this.moegliche(feld) });
+    // Nur bei echten Änderungen melden, sonst würde ein Serverstand mitten im Ziehen die Figur loslassen.
+    const schluessel = `${this.lauf}|${farben}|${this.zuege.length}|${this.sichtPly}|${this.amZug}`;
+    if (schluessel === this.bedienung) return;
+    this.bedienung = schluessel;
+    this.brett.setInteractive({ colors: farben, legalMoves: (feld) => this.moegliche(feld) });
   }
 
   moegliche(feld) {
@@ -261,11 +266,11 @@ export class Spiel extends EventTarget {
   // ---------- Ziehen ----------
 
   async zugVomBrett({ from, to }) {
-    if (!this.aktiv || !this.live || this.umwandlungOffen) return this.stage.rejectMove();
+    if (!this.aktiv || !this.live || this.umwandlungOffen) return this.brett.rejectMove();
     const passende = this.moegliche(from).filter((z) => z.to === to);
-    if (!passende.length) return this.stage.rejectMove();
+    if (!passende.length) return this.brett.rejectMove();
     if (this.modus === 'online' && this.amZug !== this.meineFarbe) {
-      this.stage.rejectMove(); // die Figur bleibt stehen, bis der Gegner gezogen hat
+      this.brett.rejectMove(); // die Figur bleibt stehen, bis der Gegner gezogen hat
       this.setzeVorauszug({ from, to });
       return;
     }
@@ -280,14 +285,14 @@ export class Spiel extends EventTarget {
         if (lauf === this.lauf) this.umwandlungOffen = false;
       }
       if (lauf !== this.lauf) return;
-      if (!promotion || !this.aktiv || !this.live || ply !== this.zuege.length) return this.stage.rejectMove();
+      if (!promotion || !this.aktiv || !this.live || ply !== this.zuege.length) return this.brett.rejectMove();
     }
     this.eigenerZug(from + to + (promotion ?? ''));
   }
 
   eigenerZug(uci) {
     const ply = this.zuege.length;
-    if (!this.fuehreAus(uci)) return this.stage.rejectMove();
+    if (!this.fuehreAus(uci)) return this.brett.rejectMove();
     if (this.modus === 'online') {
       this.unbestaetigt = { partie: this.stand.partie, ply, uci };
       // Die eigene Uhr hält sofort an; der Server schickt gleich den maßgeblichen Stand.
@@ -307,11 +312,10 @@ export class Spiel extends EventTarget {
     this.zuege.push(zug);
     this.sicht = null;
     this.tipp = null;
-    this.wert = this.wert && { ...this.wert };
     if (!still) {
-      if (!warLive) this.buehne(() => this.stage.setPosition(zug.before, { animate: false }));
+      if (!warLive) this.buehne(() => this.brett.setPosition(zug.before, { animate: false }));
       this.buehne(async () => {
-        await this.stage.playMove(zug);
+        await this.brett.playMove(zug);
         if (zug.san.endsWith('+') || zug.san.endsWith('#')) this.ton('check', { color: zug.color });
         if (this.zeit) this.ton('clock', { color: zug.color });
       }, zug.after);
@@ -363,6 +367,7 @@ export class Spiel extends EventTarget {
     if (!this.aktiv || ply !== this.zuege.length) return;
     if (!uci || !this.fuehreAus(uci)) {
       // Eine gestörte Engine darf die Partie nicht aufhängen.
+      this.overlay.toast(`${this.botInfo.name} hat geraten: Die Engine ist gestört.`, 'fehler');
       const alle = this.chess.moves({ verbose: true });
       this.fuehreAus(alsUci(alle[Math.floor(Math.random() * alle.length)]));
     }
@@ -481,13 +486,13 @@ export class Spiel extends EventTarget {
     if (!this.live) {
       this.sicht = null;
       const fen = this.chess.fen();
-      this.buehne(() => this.stage.setPosition(fen, { animate: false }));
+      this.buehne(() => this.brett.setPosition(fen, { animate: false }));
     }
     for (let i = 0; i < anzahl; i++) {
       this.chess.undo();
       const zug = this.zuege.pop();
       const fen = this.chess.fen();
-      this.buehne(() => this.stage.undoMove(zug, fen), fen);
+      this.buehne(() => this.brett.undoMove(zug, fen), fen);
     }
     this.tipp = null;
     this.vorauszug = null;
@@ -509,7 +514,7 @@ export class Spiel extends EventTarget {
 
   drehe(farbe) {
     this.ausrichtung = farbe === 'w' || farbe === 'b' ? farbe : gegner(this.ausrichtung);
-    this.stage.setOrientation(this.ausrichtung, { animate: true });
+    this.brett.setOrientation(this.ausrichtung, { animate: true });
   }
 
   // ---------- Tipp, Bewertung, Analyse ----------
@@ -603,7 +608,7 @@ export class Spiel extends EventTarget {
     }
     const { w, b } = this.uhr.zeiten();
     this.overlay.update({ ...this.uhrBild(w, b), status: this.statusText() });
-    this.stage.setClock(w, b, this.uhr.laeuft);
+    this.brett.setClock(w, b, this.uhr.laeuft);
   }
 
   uhrBild(w, b) {
@@ -664,10 +669,10 @@ export class Spiel extends EventTarget {
     this.brichSucheAb();
     this.lauf++;
     this.leere();
-    this.stage.setInteractive({ colors: [], legalMoves: () => [] });
-    this.stage.setHighlights({ lastMove: null, check: null, hint: null, premove: null });
+    this.brett.setInteractive({ colors: [], legalMoves: () => [] });
+    this.brett.setHighlights({ lastMove: null, check: null, hint: null, premove: null });
     const fen = new Chess().fen();
-    this.buehne(() => this.stage.setPosition(fen, { animate: true }));
+    this.buehne(() => this.brett.setPosition(fen, { animate: true }));
     this.overlay.showMenu(menue);
     this.dispatchEvent(new CustomEvent('partie', { detail: { modus: null } }));
   }
@@ -682,6 +687,8 @@ export class Spiel extends EventTarget {
   }
 
   brichSucheAb() {
+    if (this.lobby) this.raum?.aufgeben(); // Einladung zurückziehen, damit der Link niemanden mehr warten lässt
+    this.lobby = null;
     this.anfrage = null;
     this.suche?.schliesse();
     this.suche = null;
@@ -732,14 +739,20 @@ export class Spiel extends EventTarget {
       try { fn(e.detail); } catch (f) { this.stoerung(f); raum.sync(); }
     });
     o('verbindung', ({ zustand }) => this.overlay.setConnection(zustand));
-    o('willkommen', (n) => { this.chatVerlauf = n.chat; });
+    this.chatListe = [];
+    const zeigeChat = (c) => this.overlay.addChat({ from: c.name, text: c.text, own: c.eigen });
+    o('willkommen', ({ chat }) => {
+      if (this.modus === 'online') chat.slice(this.chatListe.length).forEach(zeigeChat); // während der Trennung verpasst
+      this.chatListe = chat;
+    });
     o('stand', (s) => this.empfangeStand(s));
     o('zug', (z) => this.empfangeZug(z));
-    o('chat', (c) => this.overlay.addChat({ from: c.name, text: c.text, own: c.eigen }));
+    o('chat', (c) => { this.chatListe.push(c); zeigeChat(c); });
     o('hinweis', ({ art }) => {
       this.overlay.toast({ remis: 'Remis abgelehnt', zuruecknehmen: 'Zurücknehmen abgelehnt', revanche: 'Revanche abgelehnt' }[art] ?? 'Abgelehnt');
     });
     o('fehler', ({ code, text }) => {
+      if (code === 'illegal') this.unbestaetigt = null; // nicht erneut senden
       // Diese beiden heilt der gleich folgende Vollzustand von selbst.
       if (code !== 'veraltet' && code !== 'raum-unbekannt') this.overlay.toast(text, 'fehler');
     });
@@ -770,8 +783,7 @@ export class Spiel extends EventTarget {
         namen: { w: { name: s.spieler.w.name }, b: { name: s.spieler.b.name } },
       });
       this.stand = s;
-      for (const c of this.chatVerlauf ?? []) this.overlay.addChat({ from: c.name, text: c.text, own: c.eigen });
-      this.chatVerlauf = null;
+      for (const c of this.chatListe) this.overlay.addChat({ from: c.name, text: c.text, own: c.eigen });
       for (const u of s.zuege) this.zuege.push(zieheUci(this.chess, u));
       this.zeigeStellung(s.zuege.length === 0);
     } else {

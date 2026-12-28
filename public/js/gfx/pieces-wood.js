@@ -57,7 +57,13 @@ struct WoodParams {
 };
 
 // Texel-Koordinaten rein, linear gefiltertes Rauschen raus.
-vec4 woodN(sampler3D vol, vec3 p) { return texture(vol, p / 64.0); }
+// freq = Texel je mm; beim Backen (WOOD_TEXEL = mm je Bildpunkt) wird die
+// Mipstufe daraus berechnet, weil Ableitungen an Feldgrenzen springen.
+#ifdef WOOD_TEXEL
+vec4 woodN(sampler3D vol, vec3 p, float freq) { return textureLod(vol, p / 64.0, max(0.0, log2(freq * (WOOD_TEXEL)))); }
+#else
+vec4 woodN(sampler3D vol, vec3 p, float freq) { return texture(vol, p / 64.0); }
+#endif
 // Weich interpoliert (ohne Knicke an den Texelgrenzen) für grobe Strukturen.
 vec4 woodS(sampler3D vol, vec3 p) {
   vec3 q = p - 0.5;
@@ -75,7 +81,11 @@ void woodSample(sampler3D vol, vec3 p, WoodParams w, out vec3 col, out float hei
   // Jahrringe: weicher Anstieg zum Spätholz, danach harte Grenze.
   float r = d / w.ring;
   r += 0.35 * sin(r * 0.71) + 0.25 * sin(r * 1.93 + 1.0);
+  #ifdef WOOD_TEXEL
+  float fw = (WOOD_TEXEL) / w.ring;
+  #else
   float fw = max(fwidth(r), 1e-4);
+  #endif
   float id = floor(r), f = r - id;
   float k = fract(sin(id * 12.9898) * 43758.5453);
   float edge = clamp(fw * 1.5, 0.05, 0.6);
@@ -83,9 +93,9 @@ void woodSample(sampler3D vol, vec3 p, WoodParams w, out vec3 col, out float hei
   late = mix(late * late, 0.24, smoothstep(0.45, 1.2, fw)) * (0.45 + 0.75 * k);
 
   // Fasern in drei Feinheiten, stark längs gestreckt.
-  vec4 f1 = woodN(vol, vec3(p.x * 1.1, p.y * 0.035, p.z * 1.1) + 3.1);
-  vec4 f2 = woodN(vol, vec3(p.x * 3.4, p.y * 0.11, p.z * 3.4) + 11.9);
-  vec4 f3 = woodN(vol, vec3(p.x * 8.5, p.y * 0.33, p.z * 8.5) + 31.3);
+  vec4 f1 = woodN(vol, vec3(p.x * 1.1, p.y * 0.035, p.z * 1.1) + 3.1, 1.1);
+  vec4 f2 = woodN(vol, vec3(p.x * 3.4, p.y * 0.11, p.z * 3.4) + 11.9, 3.4);
+  vec4 f3 = woodN(vol, vec3(p.x * 8.5, p.y * 0.33, p.z * 8.5) + 31.3, 8.5);
   float fib = (f1.x - 0.5) * 0.45 + (f2.x - 0.5) * 0.36 + (f3.x - 0.5) * 0.24;
 
   // Poren: kurze dunkle Striche längs, Punkte im Hirnholz.
@@ -104,8 +114,8 @@ void woodSample(sampler3D vol, vec3 p, WoodParams w, out vec3 col, out float hei
   // Rauheit: Fasern, Politurwolken und feine, schräg laufende Mikrokratzer.
   float scratch = 0.0;
   #ifndef WOOD_SIMPLE
-  vec4 s1 = woodN(vol, vec3((p.x + p.y * 0.55) * 5.1, (p.y - p.x * 0.55) * 0.23, p.z * 2.3) + 41.0);
-  vec4 s2 = woodN(vol, vec3((p.z - p.y * 0.8) * 4.3, (p.y + p.z * 0.8) * 0.17, p.x * 1.9) + 53.0);
+  vec4 s1 = woodN(vol, vec3((p.x + p.y * 0.55) * 5.1, (p.y - p.x * 0.55) * 0.23, p.z * 2.3) + 41.0, 5.1);
+  vec4 s2 = woodN(vol, vec3((p.z - p.y * 0.8) * 4.3, (p.y + p.z * 0.8) * 0.17, p.x * 1.9) + 53.0, 4.3);
   scratch = smoothstep(0.74, 0.95, s1.x) + smoothstep(0.76, 0.95, s2.y);
   #endif
   rough = fib * 0.12 + pore * 0.22 + scratch * 0.10 + (b.w - 0.5) * 0.10;
@@ -118,9 +128,9 @@ const lin = (hex) => new THREE.Color(hex); // Hex wird als sRGB gelesen, intern 
 export const WOODS = {
   boxwood: { early: lin(0xe0b272), late: lin(0xb0743a), streak: lin(0xd29c57), pore: lin(0x8d5a2c), ring: 1.9, ringAmt: 0.55, fibre: 0.36, poreAmt: 0.22, zone: 0.75, pith: [34, 11] },
   ebony: { early: lin(0x3a2620), late: lin(0x1d1310), streak: lin(0x55342a), pore: lin(0x0e0908), ring: 2.3, ringAmt: 0.85, fibre: 0.62, poreAmt: 0.55, zone: 0.85, pith: [29, -13] },
-  mahogany: { early: lin(0x7e4226), late: lin(0x4e2413), streak: lin(0x91522f), pore: lin(0x2b130a), ring: 3.4, ringAmt: 0.6, fibre: 0.5, poreAmt: 0.6, zone: 0.7, pith: [38, 60] },
-  maple: { early: lin(0xdcb67f), late: lin(0xb98952), streak: lin(0xcfa268), pore: lin(0x9a6c3d), ring: 3.0, ringAmt: 0.55, fibre: 0.30, poreAmt: 0.16, zone: 0.6, pith: [10, 45] },
-  walnut: { early: lin(0x6e4529), late: lin(0x3e2415), streak: lin(0x7f5434), pore: lin(0x24130b), ring: 3.6, ringAmt: 0.75, fibre: 0.55, poreAmt: 0.6, zone: 0.7, pith: [10, 45] },
+  mahogany: { early: lin(0x5e2f1b), late: lin(0x3a1a0f), streak: lin(0x6f3b22), pore: lin(0x200e08), ring: 2.6, ringAmt: 0.5, fibre: 0.5, poreAmt: 0.6, zone: 0.7, pith: [38, 60] },
+  maple: { early: lin(0xcfa770), late: lin(0xb08350), streak: lin(0xc0955d), pore: lin(0x8f6439), ring: 2.3, ringAmt: 0.42, fibre: 0.34, poreAmt: 0.16, zone: 0.6, pith: [10, 45] },
+  walnut: { early: lin(0x53331f), late: lin(0x331d12), streak: lin(0x654128), pore: lin(0x1c0f09), ring: 2.7, ringAmt: 0.55, fibre: 0.72, poreAmt: 0.75, zone: 0.7, pith: [10, 45] },
 };
 
 /** Wandelt eine Holzart in einen GLSL-Struct-Uniformwert um. */
@@ -155,6 +165,7 @@ export class WoodMaterial extends THREE.MeshPhysicalMaterial {
 
   copy(source) {
     super.copy(source);
+    if (source.defines && 'WOOD_SIMPLE' in source.defines) this.defines.WOOD_SIMPLE = '';
     if (source.woodUniforms) {
       const u = source.woodUniforms, t = this.woodUniforms;
       t.uVol.value = u.uVol.value;
@@ -199,7 +210,7 @@ export class WoodMaterial extends THREE.MeshPhysicalMaterial {
         float woodFelt = step(0.5, vSurf.y);
         // In Rillen sammeln sich Beize und Lack: dunkler und satter.
         woodCol *= uTint * mix(vec3(0.42, 0.34, 0.28), vec3(1.0), smoothstep(0.0, 0.85, woodOpen));
-        float feltN = woodN(uVol, vWoodP * 5.0).x * 0.6 + woodN(uVol, vWoodP * 1.7).y * 0.4;
+        float feltN = woodN(uVol, vWoodP * 5.0, 5.0).x * 0.6 + woodN(uVol, vWoodP * 1.7, 1.7).y * 0.4;
         diffuseColor.rgb *= mix(woodCol, uFelt * (0.55 + 0.9 * feltN), woodFelt);`)
       .replace('#include <roughnessmap_fragment>', `
         float roughnessFactor = clamp(roughness + woodR + (1.0 - woodOpen) * 0.15, 0.08, 1.0);

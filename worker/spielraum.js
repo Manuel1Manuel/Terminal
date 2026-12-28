@@ -222,18 +222,7 @@ export class GameRoom extends DurableObject {
   async alarm() {
     if (!this.s) return;
     const jetzt = Date.now();
-    if (jetzt >= this.s.aktiv + AUFBEWAHRUNG[this.s.status]) {
-      for (const ws of this.ctx.getWebSockets()) {
-        sende(ws, { t: 'fehler', code: 'raum-abgelaufen', text: 'Diese Partie ist abgelaufen.' });
-        schliesse(ws, 4404, 'Raum abgelaufen');
-      }
-      this.s = null;
-      this.chat = [];
-      this.chess = new Chess();
-      await this.ctx.storage.deleteAlarm();
-      await this.ctx.storage.deleteAll();
-      return;
-    }
+    if (jetzt >= this.s.aktiv + AUFBEWAHRUNG[this.s.status]) return this.loesche();
     const anwesenheit = this.pruefeAnwesenheit(jetzt);
     const zeit = this.verarbeiteZeit(jetzt);
     if (anwesenheit || zeit) {
@@ -242,6 +231,16 @@ export class GameRoom extends DurableObject {
     } else {
       await this.planeAlarm();
     }
+  }
+
+  /** Entfernt den Raum spurlos; ein leeres Objekt kostet keinen Speicher. */
+  async loesche() {
+    for (const ws of this.ctx.getWebSockets()) schliesse(ws, 4404, 'Raum geschlossen');
+    this.s = null;
+    this.chat = [];
+    this.chess = new Chess();
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
   }
 
   // ---------- Ausgehende Nachrichten ----------
@@ -312,6 +311,9 @@ export class GameRoom extends DurableObject {
       if (n.t === 'chat') await this.empfangeChat(a, n, takt, weiseAb);
       return;
     }
+
+    // Einladung zurückgezogen, bevor jemand beigetreten ist.
+    if (n.t === 'aufgeben' && a.art === 'spieler' && this.s.status === 'wartet') return this.loesche();
 
     const handlung = Object.hasOwn(HANDLUNGEN, n.t) ? HANDLUNGEN[n.t] : null;
     let folge;

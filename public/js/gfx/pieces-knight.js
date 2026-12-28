@@ -37,10 +37,10 @@ function curve(points) {
 
 // Hals: y -> [hinten, vorn, halbe Breite]
 const NECK = curve([
-  [11, -10.2, 9.6, 9.0],
-  [14.6, -10.0, 9.4, 8.7],
-  [18, -10.3, 9.9, 7.9],
-  [22, -10.8, 10.3, 7.2],
+  [11, -8.8, 9.6, 9.0],
+  [14.6, -8.7, 9.4, 8.7],
+  [18, -9.4, 9.9, 7.9],
+  [22, -10.4, 10.3, 7.2],
   [26, -11.1, 9.6, 6.7],
   [30, -11.0, 7.6, 6.2],
   [34, -10.5, 5.4, 5.7],
@@ -194,7 +194,7 @@ export function knightField(x, y, zIn) {
     const reach = (4.4 + 1.2 * vary + 3.6 * Math.sin(Math.PI * Math.pow(lock, 0.7)) ** 0.8)
       * smooth(12.0, 19, y) * (1 - 0.30 * smooth(46, 57, y));
     let mane = ellipsoid(x - mid + 0.4, 0, z, half + 0.75, 1, w + 0.35) * 0.93;
-    mane -= (0.62 + 0.45 * smooth(0.5, 3.5, f)) * bulge * smooth(reach + 0.4, reach - 3.2, f) - 0.15;
+    mane -= (0.45 + 0.62 * smooth(0.5, 3.5, f)) * bulge * smooth(reach + 0.4, reach - 3.2, f) - 0.15;
     // Feine Haarriefen je Strähne
     mane += 0.12 * Math.cos((lock - 0.5) * Math.PI * 2 * 2.4) * smooth(0.12, 0.3, lock) * smooth(0.88, 0.7, lock);
     mane = smax(mane, (f - reach) * 0.55, 1.5);
@@ -329,7 +329,7 @@ export function buildKnight(detail) {
       occ += m * clamp(1 - f / q, 0, 1); wgt += m;
     }
     const floorAo = smooth(13.6, 19, y);
-    const ao = clamp(1 - 1.05 * occ / wgt, 0.05, 1) * (0.45 + 0.55 * floorAo) * eyeLine(x, y, z);
+    const ao = Math.pow(clamp(1 - 1.05 * occ / wgt, 0.05, 1), 0.65) * (0.45 + 0.55 * floorAo) * eyeLine(x, y, z);
     cellIndex[ci(i, j, k)] = emit(x, y, z, gx, gy, gz, ao);
     if (!centre) cellIndex[ci(i, j, nz - 2 - k)] = emit(x, y, -z, gx, gy, -gz, ao);
   }

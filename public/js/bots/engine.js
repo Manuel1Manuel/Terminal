@@ -66,121 +66,106 @@ for (let i = 1; i < 128; i++) { ZE_LO[i] = rnd32(); ZE_HI[i] = rnd32(); }
 const ZS_LO = rnd32(), ZS_HI = rnd32();
 
 // ---------------------------------------------------------------------------------------------
-// Material und Feldtabellen (aus Sicht Weiss, oberste Zeile = 8. Reihe)
+// Bewertungsparameter
+//
+// Es gibt keine uebernommenen Zahlentabellen. Feldtabellen, Beweglichkeit und Freibauernwerte entstehen aus
+// den wenigen Parametern unten nach einfachen Schachregeln (siehe buildTables). Startpunkt war die Lehrbuchregel
+// Bauer 1, Leichtfigur gut 3, Turm 5, Dame gut 9; angepasst wurden die Parameter an Partien dieser Engine
+// gegen sich selbst. Einheit: Hundertstelbauern. Endung M = Mittelspiel, E = Endspiel.
 // ---------------------------------------------------------------------------------------------
-const MAT_MG = [0, 84, 338, 356, 480, 1005, 0];
-const MAT_EG = [0, 106, 302, 318, 538, 970, 0];
-const SEE_VAL = [0, 100, 325, 335, 500, 975, 10000, 0, 0, 100, 325, 335, 500, 975, 10000, 0];
+const DEFAULT_PARAMS = {
+  // Material
+  pawnM: 90, pawnE: 110, knightM: 315, knightE: 300, bishopM: 330, bishopE: 315, rookM: 480, rookE: 530, queenM: 950, queenE: 960,
+  // Bauer: Vorruecken, Besetzen der Mitte, Strafe fuer stehen gebliebene Mittelbauern
+  pAdvM: 3, pAdvE: 3, pCenterM: 6, pHomeM: 14,
+  // Springer: Zentrumsnaehe, Randstrafe, unentwickelt, Vorposten in der gegnerischen Haelfte
+  nCenterM: 7, nCenterE: 6, nRimM: 12, nRimE: 8, nHomeM: 14, nAdvM: 8,
+  // Laeufer: Zentrumsnaehe, unentwickelt, lange Diagonalen
+  bCenterM: 4, bCenterE: 4, bHomeM: 14, bLongM: 8,
+  // Turm: mittlere Linien, siebte Reihe
+  rFileM: 4, rSeventhM: 16, rSeventhE: 14,
+  // Dame: Zentrumsnaehe, im Endspiel staerker
+  qCenterM: 1, qCenterE: 7,
+  // Koenig: Rochadestellung, Vorlaufen und Mittellinien im Mittelspiel meiden, im Endspiel in die Mitte
+  kCastleM: 26, kRankM: 14, kMidM: 12, kCenterE: 11,
+  // Beweglichkeit: Spanne zwischen eingesperrt und voll beweglich
+  nMobM: 60, nMobE: 60, bMobM: 70, bMobE: 70, rMobM: 50, rMobE: 90, qMobM: 40, qMobE: 90,
+  // Bauernstruktur
+  doubledM: 8, doubledE: 20, isolatedM: 12, isolatedE: 14, backwardM: 10, backwardE: 10, openWeakM: 7,
+  supportM: 3, supportE: 3, passedM: 3, passedE: 5, passedBaseE: 6, passedGuardE: 3, passedKingE: 3, passedFreeE: 6, passedBlockE: 9,
+  // Figurenmerkmale
+  bishopPairM: 28, bishopPairE: 45, rookOpenM: 28, rookOpenE: 10, rookHalfM: 13, rookHalfE: 8, rookBehindKingM: 12, rookBehindKingE: 20,
+  outpostM: 20, outpostE: 10, attackedByPawnM: 35, attackedByPawnE: 28, threatM: 30, threatE: 28,
+  // Koenigssicherheit
+  shieldFar: 8, shieldGone: 18, shieldOpen: 11, kingAttack: 100, tempo: 12,
+};
+
+const MAX_MOBILITY = [0, 0, 8, 13, 14, 27];
+const SEE_VAL = [0, 100, 300, 320, 500, 900, 10000, 0, 0, 100, 300, 320, 500, 900, 10000, 0];
 const PHASE = [0, 0, 1, 1, 2, 4, 0];
 
-const PST_MG = [null,
-  [ 0, 0, 0, 0, 0, 0, 0, 0,
-    72, 86, 62, 84, 74, 90, 40, 14,
-    2, 14, 30, 34, 58, 56, 26, -10,
-    -8, 12, 8, 24, 26, 14, 16, -16,
-    -20, 0, 2, 18, 22, 8, 8, -20,
-    -18, -2, -2, -4, 4, 4, 24, -8,
-    -26, 0, -14, -20, -14, 22, 30, -16,
-    0, 0, 0, 0, 0, 0, 0, 0],
-  [ -140, -76, -34, -34, 32, -80, -30, -96,
-    -62, -34, 50, 30, 24, 50, 8, -18,
-    -34, 46, 36, 56, 72, 100, 58, 36,
-    -8, 16, 20, 46, 34, 58, 18, 20,
-    -12, 6, 16, 14, 26, 18, 18, -8,
-    -22, -6, 12, 12, 20, 16, 20, -16,
-    -30, -42, -10, 0, 0, 14, -14, -20,
-    -90, -20, -46, -30, -16, -24, -18, -30],
-  [ -26, 0, -60, -34, -24, -36, 4, -8,
-    -24, 12, -14, -12, 26, 46, 14, -40,
-    -12, 32, 38, 36, 34, 46, 34, 0,
-    -4, 6, 18, 44, 36, 34, 8, -2,
-    -4, 14, 14, 26, 32, 12, 10, 4,
-    2, 16, 16, 14, 14, 24, 18, 10,
-    6, 16, 16, 2, 8, 20, 34, 2,
-    -30, -2, -14, -20, -14, -14, -32, -20],
-  [ 26, 36, 28, 44, 52, 14, 26, 34,
-    22, 26, 50, 56, 68, 58, 24, 38,
-    -6, 16, 22, 32, 18, 40, 52, 14,
-    -24, -10, 6, 22, 22, 30, -8, -18,
-    -34, -24, -12, -2, 8, -6, 6, -22,
-    -40, -22, -14, -14, 2, 0, -4, -30,
-    -40, -14, -18, -8, 0, 10, -6, -60,
-    -14, -10, 2, 14, 14, 8, -30, -18],
-  [ -26, 0, 24, 14, 50, 40, 40, 40,
-    -22, -36, -4, 2, -14, 48, 26, 48,
-    -12, -14, 6, 8, 28, 50, 42, 52,
-    -24, -24, -14, -14, 0, 14, 0, 2,
-    -8, -22, -8, -8, -2, -2, 4, -2,
-    -14, 4, -8, -2, -4, 4, 14, 6,
-    -30, -6, 10, 4, 10, 16, -2, 0,
-    -2, -14, -6, 10, -12, -22, -28, -46],
-  [ -50, 20, 14, -14, -50, -30, 6, 14,
-    26, 0, -18, -8, -8, -4, -34, -28,
-    -10, 22, 2, -16, -20, 8, 20, -20,
-    -18, -20, -12, -28, -30, -24, -14, -36,
-    -46, -4, -28, -40, -46, -42, -32, -50,
-    -14, -14, -24, -44, -44, -30, -14, -26,
-    4, 8, -10, -58, -42, -16, 12, 10,
-    -14, 34, 14, -52, 6, -24, 28, 16]];
-
-const PST_EG = [null,
-  [ 0, 0, 0, 0, 0, 0, 0, 0,
-    120, 116, 104, 92, 96, 92, 110, 122,
-    72, 76, 64, 50, 44, 42, 64, 66,
-    26, 18, 10, 2, -2, 4, 14, 14,
-    12, 8, -2, -6, -6, -6, 2, 0,
-    4, 6, -4, 2, 2, -4, 0, -6,
-    12, 8, 8, 10, 12, 2, 2, -4,
-    0, 0, 0, 0, 0, 0, 0, 0],
-  [ -58, -38, -14, -28, -30, -28, -60, -92,
-    -26, -10, -24, -4, -10, -24, -24, -50,
-    -24, -20, 8, 8, 0, -8, -18, -40,
-    -16, 4, 20, 22, 22, 12, 8, -18,
-    -18, -6, 16, 24, 16, 16, 4, -18,
-    -22, -4, 0, 14, 10, -2, -18, -22,
-    -40, -20, -10, -6, -4, -20, -22, -42,
-    -30, -48, -22, -16, -22, -20, -48, -62],
-  [ -14, -20, -12, -8, -8, -10, -16, -24,
-    -8, -4, 6, -10, -4, -12, -4, -14,
-    2, -8, 0, 0, -2, 4, 0, 4,
-    -2, 8, 12, 10, 14, 10, 4, 2,
-    -6, 4, 12, 18, 8, 10, -2, -8,
-    -12, -2, 8, 10, 12, 2, -6, -14,
-    -14, -18, -6, 0, 4, -8, -14, -26,
-    -22, -8, -22, -4, -8, -16, -4, -16],
-  [ 14, 10, 18, 14, 12, 12, 8, 6,
-    10, 12, 12, 10, -2, 4, 8, 4,
-    8, 8, 6, 4, 4, -2, -4, -2,
-    4, 4, 12, 2, 2, 2, 0, 2,
-    4, 4, 8, 4, -4, -6, -8, -10,
-    -4, 0, -4, 0, -6, -12, -8, -16,
-    -6, -6, 0, 2, -8, -8, -10, -2,
-    -8, 2, 2, 0, -4, -12, 4, -20],
-  [ -8, 22, 22, 26, 26, 20, 10, 20,
-    -16, 20, 32, 40, 56, 26, 30, 0,
-    -20, 6, 10, 48, 46, 34, 20, 10,
-    4, 22, 24, 44, 56, 40, 56, 36,
-    -18, 28, 20, 46, 32, 34, 38, 24,
-    -16, -26, 16, 6, 10, 18, 10, 6,
-    -22, -24, -30, -16, -16, -24, -36, -32,
-    -32, -28, -22, -42, -6, -32, -20, -40],
-  [ -70, -36, -18, -18, -10, 14, 4, -16,
-    -12, 16, 14, 16, 16, 36, 22, 10,
-    10, 18, 24, 16, 20, 44, 42, 12,
-    -8, 22, 24, 28, 26, 32, 26, 2,
-    -18, -4, 20, 24, 26, 22, 8, -12,
-    -18, -2, 10, 20, 22, 16, 6, -10,
-    -26, -10, 4, 12, 14, 4, -6, -18,
-    -52, -34, -20, -10, -28, -14, -24, -42]];
-
 const V_MG = new Int16Array(16 * 128), V_EG = new Int16Array(16 * 128);
-for (let t = PAWN; t <= KING; t++) for (let s = 0; s < 128; s++) if (!(s & 0x88)) {
-  const r = s >> 4, f = s & 7;
-  V_MG[(t << 7) | s] = MAT_MG[t] + PST_MG[t][(7 - r) * 8 + f];
-  V_EG[(t << 7) | s] = MAT_EG[t] + PST_EG[t][(7 - r) * 8 + f];
-  V_MG[((t | 8) << 7) | s] = -(MAT_MG[t] + PST_MG[t][r * 8 + f]);
-  V_EG[((t | 8) << 7) | s] = -(MAT_EG[t] + PST_EG[t][r * 8 + f]);
+const MOB_MG = [null, null, new Int16Array(9), new Int16Array(14), new Int16Array(15), new Int16Array(28)];
+const MOB_EG = [null, null, new Int16Array(9), new Int16Array(14), new Int16Array(15), new Int16Array(28)];
+const PASS_MG = new Int16Array(8), PASS_EG = new Int16Array(8), CONN_MG = new Int16Array(8), CONN_EG = new Int16Array(8);
+let P = { ...DEFAULT_PARAMS };
+/** Feldwert einer weissen Figur nach Schachregeln; r = Reihe 0..7, f = Linie 0..7. Ergebnis [Mittelspiel, Endspiel]. */
+function squareValue(t, r, f) {
+  const cf = Math.min(f, 7 - f), cr = Math.min(r, 7 - r);   // Abstand vom Rand: 0 = Rand, 3 = Mitte
+  const center = cf + cr - 3;                               // -3 Eckfeld ... +3 Zentrumsfeld
+  const rim = cf === 0 || cr === 0;
+  if (t === PAWN) {
+    const steps = r - 1;
+    let m = P.pawnM + P.pAdvM * steps, e = P.pawnE + P.pAdvE * steps;
+    if (r >= 2 && r <= 4) m += P.pCenterM * (cf - 1) * (r === 2 ? 0.5 : 1);
+    if (r === 1 && cf === 3) m -= P.pHomeM;
+    return [m, e];
+  }
+  if (t === KNIGHT) {
+    let m = P.knightM + P.nCenterM * center, e = P.knightE + P.nCenterE * center;
+    if (rim) { m -= P.nRimM; e -= P.nRimE; }
+    if (r === 0) m -= P.nHomeM;
+    if (r >= 3 && r <= 5) m += P.nAdvM * (r - 2);
+    return [m, e];
+  }
+  if (t === BISHOP) {
+    let m = P.bishopM + P.bCenterM * center, e = P.bishopE + P.bCenterE * center;
+    if (r === 0) m -= P.bHomeM;
+    if (r === f || r === 7 - f) m += P.bLongM;
+    return [m, e];
+  }
+  if (t === ROOK) {
+    let m = P.rookM + P.rFileM * (cf - 1.5), e = P.rookE;
+    if (r === 6) { m += P.rSeventhM; e += P.rSeventhE; }
+    return [m, e];
+  }
+  if (t === QUEEN) return [P.queenM + P.qCenterM * center, P.queenE + P.qCenterE * center];
+  let m = -P.kRankM * Math.min(r, 4);
+  if (r === 0 && (f === 6 || f === 1)) m += P.kCastleM;
+  else if (r === 0 && (f === 7 || f === 0 || f === 2)) m += P.kCastleM / 2;
+  if (cf >= 2 && f !== 2) m -= P.kMidM;
+  return [m, P.kCenterE * center];
 }
+
+function buildTables() {
+  for (let t = PAWN; t <= KING; t++) for (let s = 0; s < 128; s++) if (!(s & 0x88)) {
+    const [m, e] = squareValue(t, s >> 4, s & 7), mirrored = s ^ 0x70;
+    V_MG[(t << 7) | s] = Math.round(m); V_EG[(t << 7) | s] = Math.round(e);
+    V_MG[((t | 8) << 7) | mirrored] = -Math.round(m); V_EG[((t | 8) << 7) | mirrored] = -Math.round(e);
+  }
+  // Abnehmender Nutzen: die ersten Felder bringen am meisten. Nullpunkt bei einem Drittel der Hoechstzahl.
+  const span = [null, null, [P.nMobM, P.nMobE], [P.bMobM, P.bMobE], [P.rMobM, P.rMobE], [P.qMobM, P.qMobE]];
+  for (let t = KNIGHT; t <= QUEEN; t++) for (let n = 0; n <= MAX_MOBILITY[t]; n++) {
+    const x = Math.sqrt(n / MAX_MOBILITY[t]) - Math.sqrt(1 / 3);
+    MOB_MG[t][n] = Math.round(span[t][0] * x); MOB_EG[t][n] = Math.round(span[t][1] * x);
+  }
+  // Freibauern werden quadratisch, unterstuetzte Bauern linear mit jeder Reihe wertvoller
+  for (let r = 1; r < 7; r++) {
+    PASS_MG[r] = Math.round(P.passedM * (r - 1) * (r - 1)); PASS_EG[r] = Math.round(P.passedBaseE + P.passedE * (r - 1) * (r - 1));
+    CONN_MG[r] = Math.round(P.supportM * r); CONN_EG[r] = Math.round(P.supportE * r);
+  }
+}
+buildTables();
 
 // ---------------------------------------------------------------------------------------------
 // Stellungszustand
@@ -623,11 +608,6 @@ const phPassW = new Int32Array(PH_SIZE), phPassB = new Int32Array(PH_SIZE); // j
 const phFiles = new Int32Array(PH_SIZE);
 const phUsed = new Uint8Array(PH_SIZE);
 
-const PASS_MG = [0, 0, 4, 10, 26, 58, 105, 0];
-const PASS_EG = [0, 8, 14, 32, 62, 110, 175, 0];
-const CONN_MG = [0, 0, 6, 9, 15, 32, 60, 0];
-const CONN_EG = [0, 0, 3, 5, 10, 26, 50, 0];
-
 const wBack = new Int8Array(10), wFront = new Int8Array(10), bBack = new Int8Array(10), bFront = new Int8Array(10);
 
 function evalPawns(slot) {
@@ -650,60 +630,46 @@ function evalPawns(slot) {
     const s = plist[(WP << 4) | i], f = (s & 7) + 1, r = s >> 4;
     const left = wBack[f - 1] < 9, right = wBack[f + 1] < 9;
     const open = bBack[f] < r;
-    if (wFront[f] > r) { mg -= 8; eg -= 22; }
+    if (wFront[f] > r) { mg -= P.doubledM; eg -= P.doubledE; }
     const prot = (!((s - 15) & 0x88) && board[s - 15] === WP) || (!((s - 17) & 0x88) && board[s - 17] === WP);
     const phal = (!((s + 1) & 0x88) && board[s + 1] === WP) || (!((s - 1) & 0x88) && board[s - 1] === WP);
     if (prot || phal) { mg += CONN_MG[r]; eg += CONN_EG[r]; }
-    else if (!left && !right) { mg -= open ? 18 : 10; eg -= open ? 18 : 14; }
+    else if (!left && !right) { mg -= open ? P.isolatedM + P.openWeakM : P.isolatedM; eg -= P.isolatedE; }
     else if (wBack[f - 1] > r && wBack[f + 1] > r) {
       const a = s + 32;
-      if (!(a & 0x88) && ((!((a - 1) & 0x88) && board[a - 1] === BP) || (!((a + 1) & 0x88) && board[a + 1] === BP))) { mg -= open ? 16 : 8; eg -= 12; }
+      if (!(a & 0x88) && ((!((a - 1) & 0x88) && board[a - 1] === BP) || (!((a + 1) & 0x88) && board[a + 1] === BP))) { mg -= open ? P.backwardM + P.openWeakM : P.backwardM; eg -= P.backwardE; }
     }
     if (open && wFront[f] === r && bBack[f - 1] <= r && bBack[f + 1] <= r) {
       passW |= r << ((f - 1) * 4);
       mg += PASS_MG[r]; eg += PASS_EG[r];
-      if (prot) { mg += 6; eg += 6 + r * 3; }
+      if (prot) eg += P.passedGuardE * r;
     }
   }
   for (let i = 0; i < nb; i++) {
     const s = plist[(BP << 4) | i], f = (s & 7) + 1, r = s >> 4, rr = 7 - r;
     const left = bBack[f - 1] >= 0, right = bBack[f + 1] >= 0;
     const open = wBack[f] > r;
-    if (bFront[f] < r) { mg += 8; eg += 22; }
+    if (bFront[f] < r) { mg += P.doubledM; eg += P.doubledE; }
     const prot = (!((s + 15) & 0x88) && board[s + 15] === BP) || (!((s + 17) & 0x88) && board[s + 17] === BP);
     const phal = (!((s + 1) & 0x88) && board[s + 1] === BP) || (!((s - 1) & 0x88) && board[s - 1] === BP);
     if (prot || phal) { mg -= CONN_MG[rr]; eg -= CONN_EG[rr]; }
-    else if (!left && !right) { mg += open ? 18 : 10; eg += open ? 18 : 14; }
+    else if (!left && !right) { mg += open ? P.isolatedM + P.openWeakM : P.isolatedM; eg += P.isolatedE; }
     else if (bBack[f - 1] < r && bBack[f + 1] < r) {
       const a = s - 32;
-      if (!(a & 0x88) && ((!((a - 1) & 0x88) && board[a - 1] === WP) || (!((a + 1) & 0x88) && board[a + 1] === WP))) { mg += open ? 16 : 8; eg += 12; }
+      if (!(a & 0x88) && ((!((a - 1) & 0x88) && board[a - 1] === WP) || (!((a + 1) & 0x88) && board[a + 1] === WP))) { mg += open ? P.backwardM + P.openWeakM : P.backwardM; eg += P.backwardE; }
     }
     if (open && bFront[f] === r && wBack[f - 1] >= r && wBack[f + 1] >= r) {
       passB |= rr << ((f - 1) * 4);
       mg -= PASS_MG[rr]; eg -= PASS_EG[rr];
-      if (prot) { mg -= 6; eg -= 6 + rr * 3; }
+      if (prot) eg -= P.passedGuardE * rr;
     }
   }
   phUsed[slot] = 1; phLo[slot] = plo; phHi[slot] = phi;
   phMg[slot] = mg; phEg[slot] = eg; phPassW[slot] = passW; phPassB[slot] = passB; phFiles[slot] = files;
 }
 
-const MOB_MG = [null, null,
-  Int16Array.from([-52, -36, -10, -2, 4, 11, 18, 23, 27]),
-  Int16Array.from([-40, -18, 6, 14, 22, 28, 32, 35, 36, 39, 46, 50, 54, 58]),
-  Int16Array.from([-36, -20, -10, -7, -4, 0, 6, 11, 15, 18, 21, 25, 27, 29, 32]),
-  Int16Array.from([-24, -14, -6, -5, 2, 5, 7, 9, 12, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 29, 31, 33, 34, 36, 37, 38, 39, 40])];
-const MOB_EG = [null, null,
-  Int16Array.from([-60, -42, -22, -9, 3, 7, 11, 14, 17]),
-  Int16Array.from([-44, -20, -4, 6, 13, 21, 27, 31, 35, 38, 40, 42, 45, 47]),
-  Int16Array.from([-56, -24, 4, 16, 30, 40, 48, 55, 61, 65, 70, 74, 78, 81, 84]),
-  Int16Array.from([-36, -20, -6, 6, 14, 22, 30, 36, 42, 47, 52, 56, 60, 63, 66, 69, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94])];
-const ZONE_W = [0, 0, 9, 8, 11, 14, 0];
-const ATT_W = [0, 0, 24, 20, 30, 38, 0];
-const ATT_SCALE = [0, 45, 80, 110, 130, 145, 155, 160, 160];
-// Bonus, wenn eine Leichtfigur bzw. ein Turm eine wertvollere Figur angreift
-const THREAT = [0, 0, 0, 0, 30, 42, 0];
-
+// Koenigsangriff: Kraft je Angreifer etwa im Verhaeltnis der Figurenwerte (3:3:5:9, gestaucht), dazu je Feld am Koenig
+const ATTACK_FORCE = [0, 0, 3, 3, 4, 6, 0];
 const pAtt = new Int32Array(256); // [farbe<<7 | feld] = Stempel, falls von einem Bauern dieser Farbe angegriffen
 let pAttStamp = 1, pAttLo = 0, pAttHi = 0, pAttValid = false;
 function buildPawnAttacks() {
@@ -747,16 +713,16 @@ function evalSide(us, files) {
       const v = board[t];
       if (v !== 0) {
         if (v >> 3 === us) { if (v !== ownPawn && (v & 7) !== KING) mob++; continue; }
-        const th = THREAT[v & 7]; mg += th; eg += th;
+        if ((v & 7) === ROOK || (v & 7) === QUEEN) { mg += P.threatM; eg += P.threatE; }
       }
       if (pAtt[enemyAtt | t] !== stamp) mob++;
     }
     mobMg += MOB_MG[KNIGHT][mob]; mobEg += MOB_EG[KNIGHT][mob];
-    if (zone) { attackers++; units += ATT_W[KNIGHT] + zone * ZONE_W[KNIGHT]; }
-    if (pAtt[enemyAtt | s] === stamp) { mg -= 32; eg -= 28; }
+    if (zone) { attackers++; units += ATTACK_FORCE[KNIGHT] * (2 + zone); }
+    if (pAtt[enemyAtt | s] === stamp) { mg -= P.attackedByPawnM; eg -= P.attackedByPawnE; }
     else if (pAtt[ownAtt | s] === stamp) {
       const r = us === 0 ? s >> 4 : 7 - (s >> 4);
-      if (r >= 3 && r <= 5) { mg += 22; eg += 12; }
+      if (r >= 3 && r <= 5) { mg += P.outpostM; eg += P.outpostE; }
     }
   }
   for (let pt = BISHOP; pt <= QUEEN; pt++) {
@@ -781,26 +747,26 @@ function evalSide(us, files) {
             }
           } else {
             mob++;
-            if (pt === BISHOP) { const th = THREAT[v & 7]; mg += th; eg += th; }
-            else if (pt === ROOK && (v & 7) === QUEEN) { mg += 34; eg += 26; }
+            if (pt === BISHOP) { if ((v & 7) === ROOK || (v & 7) === QUEEN) { mg += P.threatM; eg += P.threatE; } }
+            else if (pt === ROOK && (v & 7) === QUEEN) { mg += P.threatM; eg += P.threatE; }
           }
           break;
         }
       }
       mobMg += MOB_MG[pt][mob]; mobEg += MOB_EG[pt][mob];
-      if (zone) { attackers++; units += ATT_W[pt] + (zone > 4 ? 4 : zone) * ZONE_W[pt]; }
-      if (pAtt[enemyAtt | s] === stamp) { mg -= pt === BISHOP ? 32 : 44; eg -= 30; }
+      if (zone) { attackers++; units += ATTACK_FORCE[pt] * (2 + (zone > 4 ? 4 : zone)); }
+      if (pAtt[enemyAtt | s] === stamp) { mg -= P.attackedByPawnM; eg -= P.attackedByPawnE; }
       if (pt === ROOK) {
         const f = 1 << (s & 7), r = us === 0 ? s >> 4 : 7 - (s >> 4);
-        if (!(ownFiles & f)) { if (!(oppFiles & f)) { mg += 30; eg += 12; } else { mg += 14; eg += 8; } }
-        if (r === 6 && (us === 0 ? tk >> 4 === 7 : tk >> 4 === 0)) { mg += 14; eg += 24; }
+        if (!(ownFiles & f)) { if (!(oppFiles & f)) { mg += P.rookOpenM; eg += P.rookOpenE; } else { mg += P.rookHalfM; eg += P.rookHalfE; } }
+        if (r === 6 && (us === 0 ? tk >> 4 === 7 : tk >> 4 === 0)) { mg += P.rookBehindKingM; eg += P.rookBehindKingE; }
       } else if (pt === BISHOP && pAtt[ownAtt | s] === stamp) {
         const r = us === 0 ? s >> 4 : 7 - (s >> 4);
-        if (r >= 3 && r <= 5) { mg += 10; eg += 4; }
+        if (r >= 3 && r <= 5) { mg += P.outpostM >> 1; eg += P.outpostE >> 1; }
       }
     }
   }
-  if (pcount[c | BISHOP] >= 2) { mg += 28; eg += 48; }
+  if (pcount[c | BISHOP] >= 2) { mg += P.bishopPairM; eg += P.bishopPairE; }
   mg += (mobMg * wMob / 100) | 0; eg += (mobEg * wMob / 100) | 0;
 
   // Schutz des gegnerischen Koenigs: Bauernschild und offene Linien, danach Angriffsgewicht
@@ -809,21 +775,21 @@ function evalSide(us, files) {
   for (let f = kf === 0 ? 0 : kf - 1, l = kf === 7 ? 7 : kf + 1; f <= l; f++) {
     const s1 = tk - kf + f + up, s2 = s1 + up;
     if (!(s1 & 0x88) && board[s1] === tp) continue;
-    if (!(s2 & 0x88) && board[s2] === tp) { weak += 8; continue; }
-    weak += (us === 0 ? files >> 8 : files & 255) & (1 << f) ? 18 : 30;
-    if (!(ownFiles & (1 << f))) weak += 12;
+    if (!(s2 & 0x88) && board[s2] === tp) { weak += P.shieldFar; continue; }
+    weak += (us === 0 ? files >> 8 : files & 255) & (1 << f) ? P.shieldGone : P.shieldGone + P.shieldOpen;
+    if (!(ownFiles & (1 << f))) weak += P.shieldOpen;
   }
   let danger = weak;
   if (attackers > 0) {
-    let u = (units * ATT_SCALE[attackers > 8 ? 8 : attackers] / 100) | 0;
-    u += weak >> 1;
-    if (pcount[c | QUEEN] === 0) u = (u * 0.45) | 0;
-    danger += Math.min(420, (u * u / 230) | 0);
+    // Ein einzelner Angreifer ist harmlos; die Gefahr waechst quadratisch mit der versammelten Kraft
+    let u = units * (attackers - 0.5) / attackers + weak / 6;
+    if (pcount[c | QUEEN] === 0) u *= 0.5;
+    danger += Math.min(400, (u * u * P.kingAttack / 1600) | 0);
   }
   const w = us === 0 ? wAttW : wAttB;
   if (w !== 100) danger = (danger * w / 100) | 0;
   mg += danger;
-  eg += danger >> 4;
+  eg += (danger / 10) | 0;
   eMg = mg; eEg = eg;
 }
 
@@ -835,17 +801,17 @@ function passedExtra(us, info) {
     const r = (info >>> (f * 4)) & 7;
     if (r < 3) continue;
     const s = us === 0 ? (r << 4) | f : ((7 - r) << 4) | f, front = s + up, w = r - 2;
-    eg += (DIST[front - opp + 128] * 5 - DIST[front - own + 128] * 3) * w;
-    if (board[front] !== 0) eg -= (board[front] >> 3) === us ? 4 * w : 12 * w;
+    eg += (DIST[front - opp + 128] - DIST[front - own + 128]) * P.passedKingE * w;
+    if (board[front] !== 0) eg -= (board[front] >> 3) === us ? 0 : P.passedBlockE * w;
     else {
       let q = front, free = true;
       while (!(q & 0x88)) { if (board[q] !== 0) { free = false; break; } q += up; }
-      if (free) eg += 8 * w;
+      if (free) eg += P.passedFreeE * w;
     }
     if (pcount[WN] + pcount[WB] + pcount[WR] + pcount[WQ] + pcount[BN] + pcount[BB] + pcount[BR] + pcount[BQ] === 0) {
       // Quadratregel im reinen Bauernendspiel
       const promoSq = us === 0 ? 0x70 | f : f, steps = 7 - r, tempo = side === us ? 0 : 1;
-      if (DIST[promoSq - opp + 128] - tempo > steps - (r === 1 ? 1 : 0)) eg += 350;
+      if (DIST[promoSq - opp + 128] - tempo > steps) eg += 400;
     }
   }
   return eg;
@@ -889,29 +855,38 @@ function evaluate() {
 
   const ph = phase > 24 ? 24 : phase;
   // Remistendenzen im Endspiel
-  let scale = 64;
-  if (pcount[sc | PAWN] === 0) {
-    const a = strongMinor(sc), z = strongMinor(weakC);
-    if (a - z <= 335 && a < 1000) scale = a < 500 ? 4 : 14;
-  } else if (ph <= 8 && pcount[WB] === 1 && pcount[BB] === 1 && pcount[WN] + pcount[BN] === 0) {
+  if (pcount[sc | PAWN] === 0 && pieceSum(sc) - pieceSum(weakC) < 400) {
+    // Ohne Bauern reicht ein Vorsprung von hoechstens einer Leichtfigur in der Regel nicht zum Gewinn
+    eg = (eg / 6) | 0;
+  } else if (ph <= 6 && pcount[WB] === 1 && pcount[BB] === 1) {
+    // Ungleichfarbige Laeufer: je weniger sonst auf dem Brett, desto remisverdaechtiger
     const w = plist[WB << 4], bl = plist[BB << 4];
-    if ((((w >> 4) + w) & 1) !== (((bl >> 4) + bl) & 1)) scale = ph === 2 ? 30 : 46;
+    if ((((w >> 4) + w) & 1) !== (((bl >> 4) + bl) & 1)) eg = (eg * (ph === 2 ? 0.5 : 0.75)) | 0;
   }
-  if (scale !== 64) eg = (eg * scale / 64) | 0;
 
   let v = ((mg * ph + eg * (24 - ph)) / 24) | 0;
-  if (half > 20) v = (v * (200 - half) / 180) | 0;
+  if (half > 40) v = (v * (140 - half) / 100) | 0;
   if (wNoise) {
     // reproduzierbare Fehleinschaetzung je Stellung (schwaechere Bots)
     let h = Math.imul(hlo ^ wSeed, 0x9E3779B1); h ^= h >>> 15; h = Math.imul(h, 0x85EBCA77); h ^= h >>> 13;
     v += ((((h & 1023) + ((h >>> 10) & 1023)) / 1023 - 1) * wNoise) | 0;
   }
   v = side === 0 ? v : -v;
-  return v + 12;
+  return v + P.tempo;
 }
-function strongMinor(c) {
-  return pcount[c | KNIGHT] * 325 + pcount[c | BISHOP] * 335 + pcount[c | ROOK] * 500 + pcount[c | QUEEN] * 975;
+function pieceSum(c) {
+  let v = 0;
+  for (let t = KNIGHT; t <= QUEEN; t++) v += pcount[c | t] * SEE_VAL[t];
+  return v;
 }
+
+/** Bewertungsparameter ersetzen (nur fuer Abstimmungslaeufe und Tests); ohne Argument gelten die Standardwerte. */
+export function setEvalParams(p) {
+  P = { ...DEFAULT_PARAMS, ...(p || {}) };
+  buildTables();
+  phUsed.fill(0);
+}
+export function getEvalParams() { return { ...P }; }
 
 // ---------------------------------------------------------------------------------------------
 // Transpositionstabelle: je Eintrag 4 Int32 (Schluessel, Zug|Schranke|Alter, Wert|Bewertung, Tiefe)
@@ -968,8 +943,9 @@ const pvTab = new Int32Array((MAX_PLY + 8) * (MAX_PLY + 8));
 const pvLen = new Int32Array(MAX_PLY + 8);
 const quietsTried = new Int32Array((MAX_PLY + 8) * 64);
 
+// Spaete Zuege werden umso flacher geprueft, je weiter hinten sie in der Sortierung und je hoeher sie im Baum stehen
 const LMR = new Uint8Array(64 * 64);
-for (let d = 1; d < 64; d++) for (let n = 1; n < 64; n++) LMR[(d << 6) | n] = Math.max(0, Math.floor(0.6 + Math.log(d) * Math.log(n) / 2.15));
+for (let d = 1; d < 64; d++) for (let n = 1; n < 64; n++) LMR[(d << 6) | n] = Math.floor(Math.sqrt(d - 1) * Math.log2(n) * 0.31 + 0.35);
 
 const now = typeof performance !== 'undefined' && performance.now ? () => performance.now() : () => Date.now();
 
@@ -1159,7 +1135,7 @@ function search(alpha, beta, depth, ply, inChk, cut) {
 
   if (!pvNode && !inChk && !excl && Math.abs(beta) < MATE_BOUND) {
     // Stellung ist so gut, dass ein flacher Sicherheitsabstand genuegt
-    if (depth <= 7 && est - (improving ? 62 : 82) * depth >= beta) return est;
+    if (depth <= 7 && est - (improving ? 60 : 85) * depth >= beta) return est;
     if (depth <= 3 && est + 260 * depth + 80 <= alpha) {
       const v = qsearch(alpha, beta, ply, 0, false);
       if (stopped) return 0;
@@ -1167,7 +1143,7 @@ function search(alpha, beta, depth, ply, inChk, cut) {
     }
     if (depth >= 3 && est >= beta && ev >= beta - 20 && moveKey[ply] !== 0 && ply >= nullMinPly &&
       pcount[usc | KNIGHT] + pcount[usc | BISHOP] + pcount[usc | ROOK] + pcount[usc | QUEEN] > 0) {
-      const R = 3 + ((depth / 4) | 0) + Math.min(3, ((est - beta) / 190) | 0);
+      const R = 3 + ((depth / 5) | 0) + (est - beta > 150 ? 1 : 0) + (est - beta > 400 ? 1 : 0);
       makeNull();
       moveKey[ply + 1] = 0; lastMove[ply + 1] = 0;
       let v = -search(-beta, -beta + 1, depth - R, ply + 1, false, !cut);
@@ -1178,7 +1154,7 @@ function search(alpha, beta, depth, ply, inChk, cut) {
         if (depth < 11) return v;
         // Gegenprobe ohne Nullzug, um Zugzwang nicht zu uebersehen
         const old = nullMinPly;
-        nullMinPly = ply + (((depth - R) * 3) >> 2);
+        nullMinPly = ply + ((depth - R) >> 1);
         const c = search(beta - 1, beta, depth - R, ply, false, false);
         nullMinPly = old;
         if (stopped) return 0;
@@ -1207,7 +1183,7 @@ function search(alpha, beta, depth, ply, inChk, cut) {
     // Aussichtslose Zuege in geringer Tiefe ueberspringen
     if (best > -MATE_BOUND && !pvNode && !inChk) {
       if (quiet) {
-        if (depth <= 7 && searched >= (improving ? 4 + depth * depth : 3 + ((depth * depth) >> 1))) continue;
+        if (depth <= 7 && searched >= (improving ? 6 : 3) + depth * (improving ? 5 : 3)) continue;
         if (depth <= 6 && ev + 100 + depth * 95 <= alpha && ms < (1 << 27)) continue;
         if (depth <= 6 && ms < (1 << 27) && see(m) < -45 * depth) continue;
       } else if (depth <= 5 && ms < 0 && see(m) < -95 * depth) continue;
@@ -1216,9 +1192,9 @@ function search(alpha, beta, depth, ply, inChk, cut) {
     let ext = 0;
     // Ist der Tabellenzug mit Abstand der einzige gute? Dann eine Stufe tiefer rechnen.
     if (depth >= 7 && m === ttMove && !excl && ttDepth >= depth - 3 && ttBound !== B_UPPER && Math.abs(ttScore) < MATE_BOUND && blind === 0 && ply < rootDepth * 2) {
-      const target = ttScore - depth * 2;
+      const target = ttScore - 12 - depth;
       excluded[ply] = m;
-      const v = search(target - 1, target, (depth - 1) >> 1, ply, inChk, cut);
+      const v = search(target - 1, target, depth >> 1, ply, inChk, cut);
       excluded[ply] = 0;
       if (stopped) return 0;
       // die Teilsuche hat denselben Pufferbereich benutzt: Zugliste wiederherstellen
@@ -1278,7 +1254,7 @@ function search(alpha, beta, depth, ply, inChk, cut) {
         if (v >= beta) {
           if (quiet) {
             if (killers[ply * 2] !== m) { killers[ply * 2 + 1] = killers[ply * 2]; killers[ply * 2] = m; }
-            const bonus = Math.min(1800, 16 * depth * depth + 120 * depth);
+            const bonus = Math.min(2000, 180 * depth);
             bumpHistory(history, (pc << 7) | to, bonus);
             if (pk) bumpHistory(contHist, (pk << 10) | mk, bonus);
             if (pk2) bumpHistory(contHist, (pk2 << 10) | mk, bonus);
