@@ -129,11 +129,28 @@ export class Stage extends EventTarget {
     if (this.season !== null) room.setSeason?.(this.season);
     if (this.tageszeit !== null) room.setTimeOfDay?.(this.tageszeit);
     const c = room.colliders || [];
-    if (room.bounds?.isBox3) this.kamera.kaefig.copy(room.bounds);
+    this._raumGrenzen(c, room.bounds);
     this.kamera.colliders = c;
     this._umgebung();
     this._sammleLichter();
     this._schattenNach = 3;
+  }
+
+  /** Innenmaß des Raums aus den Wandhindernissen ableiten (lange Kästen, die nicht über die Mitte reichen). */
+  _raumGrenzen(kaesten, vorgabe) {
+    const k = this.kamera.kaefig;
+    if (vorgabe?.isBox3) { k.copy(vorgabe); return; }
+    let x0 = -Infinity, x1 = Infinity, z0 = -Infinity, z1 = Infinity;
+    for (const b of kaesten) {
+      if (b.max.y - b.min.y < 1.8) continue;
+      const lx = b.max.x - b.min.x, lz = b.max.z - b.min.z;
+      if (lz > 3) { if (b.max.x < -1.5) x0 = Math.max(x0, b.max.x); if (b.min.x > 1.5) x1 = Math.min(x1, b.min.x); }
+      if (lx > 3) { if (b.max.z < -1.5) z0 = Math.max(z0, b.max.z); if (b.min.z > 1.5) z1 = Math.min(z1, b.min.z); }
+    }
+    if (Number.isFinite(x0)) k.min.x = x0;
+    if (Number.isFinite(x1)) k.max.x = x1;
+    if (Number.isFinite(z0)) k.min.z = z0;
+    if (Number.isFinite(z1)) k.max.z = z1;
   }
 
   _umgebung() {

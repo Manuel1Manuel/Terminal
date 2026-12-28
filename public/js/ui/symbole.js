@@ -48,6 +48,9 @@ export function figur(typ, farbe = 'w', klasse = '') {
 }
 
 const ZEICHEN = {
+  zuege: ['M4 6H5', 'M9 6H20', 'M4 12H5', 'M9 12H20', 'M4 18H5', 'M9 18H20'],
+  partie: ['M8.6 20.5H15.4', 'M9.6 17.5H14.4L13.4 12H10.6Z', 'M8.8 12H15.2', 'M12 4.2A3.6 3.6 0 1 0 12 11.4A3.6 3.6 0 1 0 12 4.2'],
+  zahnrad: ['M10.3 5.2L10.5 2.5L13.5 2.5L13.7 5.2L15.6 6.0L17.6 4.2L19.8 6.4L18.0 8.4L18.8 10.3L21.5 10.5L21.5 13.5L18.8 13.7L18.0 15.6L19.8 17.6L17.6 19.8L15.6 18.0L13.7 18.8L13.5 21.5L10.5 21.5L10.3 18.8L8.4 18.0L6.4 19.8L4.2 17.6L6.0 15.6L5.2 13.7L2.5 13.5L2.5 10.5L5.2 10.3L6.0 8.4L4.2 6.4L6.4 4.2L8.4 6.0Z', 'M12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9'],
   zurueck: ['M8.5 5L4 9.5L8.5 14', 'M4 9.5H14.5A5 5 0 0 1 14.5 19.5H9'],
   tipp: ['M9 17.5H15', 'M10 20.5H14', 'M9 17.5C9 14.6 6.5 13.6 6.5 9.6A5.5 5.5 0 0 1 17.5 9.6C17.5 13.6 15 14.6 15 17.5'],
   drehen: ['M4.5 11A7.8 7.8 0 0 1 18.4 7.4', 'M19 3.4V7.9H14.5', 'M19.5 13A7.8 7.8 0 0 1 5.6 16.6', 'M5 20.6V16.1H9.5'],
@@ -76,4 +79,10 @@ export function zeichen(name) {
   const el = s('svg', { viewBox: '0 0 24 24', class: `zeichen${name === 'mehr' ? ' zeichen-dick' : ''}`, 'aria-hidden': 'true', focusable: 'false' });
   for (const d of ZEICHEN[name] || []) el.append(s('path', { d }));
   return el;
+}
+
+/** Neutraler Platzhalter für Spielerbilder. */
+export function person() {
+  return s('svg', { viewBox: '0 0 44 44', 'aria-hidden': 'true', fill: 'currentColor' },
+    s('ellipse', { cx: 22, cy: 17, rx: 7.6, ry: 9 }), s('path', { d: 'M5 44C5 33.5 12 29 22 29S39 33.5 39 44Z' }));
 }

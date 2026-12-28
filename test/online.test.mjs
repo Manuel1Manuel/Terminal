@@ -2,7 +2,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,14 +12,17 @@ const PORT = 8791;
 const BASIS = `http://127.0.0.1:${PORT}`;
 const WS = `ws://127.0.0.1:${PORT}`;
 const wurzel = fileURLToPath(new URL('..', import.meta.url));
-const ablage = mkdtempSync(join(tmpdir(), 'schach-'));
+const projekt = mkdtempSync(join(tmpdir(), 'schach-'));
 const offen = new Set();
 let server;
 let ausgabe = '';
 
 before(async () => {
-  server = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', ablage, '--inspector-port', '0', '--show-interactive-dev-session=false'], {
-    cwd: wurzel, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
+  // Eigene Kopie: wrangler dev startet bei jeder Dateiänderung neu und trennt dabei alle Verbindungen.
+  for (const teil of ['worker', 'public', 'wrangler.toml', 'package.json']) cpSync(join(wurzel, teil), join(projekt, teil), { recursive: true });
+  symlinkSync(join(wurzel, 'node_modules'), join(projekt, 'node_modules'));
+  server = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', join(projekt, 'zustand'), '--inspector-port', '0', '--show-interactive-dev-session=false'], {
+    cwd: projekt, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
   });
   for (const s of [server.stdout, server.stderr]) s.on('data', (d) => { ausgabe = (ausgabe + d).slice(-8000); });
   const ende = Date.now() + 90_000;
@@ -36,7 +39,7 @@ after(async () => {
   try { process.kill(-server.pid, 'SIGTERM'); } catch { /* schon weg */ }
   await Promise.race([beendet, ruhe(5000)]);
   try { process.kill(-server.pid, 'SIGKILL'); } catch { /* sauber beendet */ }
-  rmSync(ablage, { recursive: true, force: true });
+  rmSync(projekt, { recursive: true, force: true });
 });
 
 const ruhe = (ms) => new Promise((r) => setTimeout(r, ms));

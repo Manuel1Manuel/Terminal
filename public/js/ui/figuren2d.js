@@ -33,8 +33,6 @@ const FORM = {
       ring(13.5, 47.5),
       { kreis: [50, 36, 12.8] },
     ],
-    glanz: ['M42.4 33.5A8.6 8.6 0 0 1 47.6 28.2', 'M45.6 57C45 64 41.6 68 40.4 73'],
-    linien: [],
   },
   r: {
     teile: [
@@ -43,17 +41,13 @@ const FORM = {
       ring(18.5, 37),
       gedreht([[4.6, 17.5], ['L', 4.6, 23.5], ['L', 11, 23.5], ['L', 11, 17.5], ['L', 21, 17.5], ['L', 20, 32], ['Q', 19.6, 38, 15, 38]]),
     ],
-    glanz: ['M33 21.5L33.7 32', 'M40.6 47C40 58 37.8 66 35.8 73'],
-    linien: ['M31 29.6H69'],
   },
   n: {
     teile: [
       ...fuss(27),
       'M69.5 77C76.5 58 74.5 33 57 24.5C55.8 20 53.6 16.6 50 13.2C48.8 16.8 47.6 19.6 45.6 22C37.8 25.4 35.4 31.4 32.4 37.4C29.4 43.2 24.4 47.6 21.4 53.2C19.2 57.6 21.6 63.6 26.2 64.4C28 64.8 29.8 64 31 62.6C31.4 64.6 33.6 65.4 35.6 64.2L42.4 59.6C47.4 59.6 51.6 57.6 54.2 53.6C55.2 63.4 34.6 65.4 32 77Z',
     ],
-    glanz: ['M44.6 27.4C40.4 30.4 38.6 35 36.2 40', 'M37.4 73C41 67.4 50 66.4 55.4 60.6'],
-    linien: ['M57 24.5C65.6 34 68 52 62.6 68', 'M31 62.6C31.4 60.6 32.8 59 34.6 58.2', 'M51.6 23.4C52.8 25.2 53.4 27 53.6 29'],
-    punkte: [[43.4, 35.6, 2.5], [26.8, 55.4, 1.6]],
+    auge: [43.4, 35.6, 2.7],
   },
   b: {
     teile: [
@@ -64,9 +58,7 @@ const FORM = {
       ring(15.5, 48),
       { kreis: [50, 15.6, 5] },
     ],
-    glanz: ['M39.4 40C39.4 34.6 42.6 30 46 26.6', 'M45.4 61.5C44.4 66.6 40.4 69.6 38.6 73.4'],
-    linien: ['M51.4 37.6L60.2 27.4'],
-    dick: true,
+    kerbe: 'M51.6 38L60.4 27.6',
   },
   q: {
     teile: [
@@ -77,8 +69,6 @@ const FORM = {
       ring(17.5, 45.6, 5.6),
       { kreis: [24.4, 21.4, 3.9] }, { kreis: [39.2, 15.2, 3.9] }, { kreis: [60.8, 15.2, 3.9] }, { kreis: [75.6, 21.4, 3.9] },
     ],
-    glanz: ['M32.6 35.4L36.8 43.2', 'M44 60C43 66.4 37.8 69.4 36 73.4'],
-    linien: [],
   },
   k: {
     teile: [
@@ -89,31 +79,32 @@ const FORM = {
       gedreht([[0, 22], ['C', 5, 23.2, 8, 25.6, 9.4, 28.4], ['C', 14, 25.6, 23, 26, 23.4, 32.6], ['C', 23.4, 38.6, 18.2, 42, 16.8, 47]]),
       ring(18, 45.6, 5.6),
     ],
-    glanz: ['M31 34.4C31.4 31.6 34 30.8 36.4 31.2', 'M43.8 60C42.8 66.4 37.6 69.4 35.8 73.4'],
-    linien: ['M50 28.4V41'],
   },
 };
 
 const TON = {
-  w: { verlauf: ['#fffefb', '#f5ecd9', '#cbb58c'], rand: '#33251a', linie: '#6b543c', glanz: '#ffffff', glanzStaerke: 0.95, aussen: 'none' },
-  b: { verlauf: ['#6d625b', '#3d3530', '#1c1714'], rand: '#0c0908', linie: '#a79a8d', glanz: '#c9bcae', glanzStaerke: 0.6, aussen: '#efe6d0' },
+  w: { flaeche: '#faf9f6', schatten: '#d5d2cb', rand: '#4b4743' },
+  b: { flaeche: '#585450', schatten: '#454140', rand: '#262422' },
 };
 
-/** Vollständiges SVG einer Figur als Text (nur feste Bestandteile, kein Fremdinhalt). */
+const alsForm = (x, extra) => (typeof x === 'string'
+  ? `<path d="${x}"${extra}/>` : `<circle cx="${x.kreis[0]}" cy="${x.kreis[1]}" r="${x.kreis[2]}"${extra}/>`);
+
+/**
+ * Vollständiges SVG einer Figur als Text (nur feste Bestandteile, kein Fremdinhalt).
+ * Jedes Teil: Schattenton, darüber dieselbe Form nach links versetzt in der Grundfarbe, dann die Kontur.
+ */
 export function figurSvg(typ, farbe) {
   const f = FORM[typ];
   const t = TON[farbe];
-  const zeichne = (extra) => f.teile.map((x) => (typeof x === 'string'
-    ? `<path d="${x}"${extra}/>` : `<circle cx="${x.kreis[0]}" cy="${x.kreis[1]}" r="${x.kreis[2]}"${extra}/>`)).join('');
-  const saum = t.aussen === 'none' ? '' : `<g fill="none" stroke="${t.aussen}" stroke-width="5.4" stroke-opacity=".5">${zeichne('')}</g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">`
-    + `<defs><linearGradient id="v" gradientUnits="userSpaceOnUse" x1="27" y1="30" x2="75" y2="44"><stop offset="0" stop-color="${t.verlauf[0]}"/><stop offset=".48" stop-color="${t.verlauf[1]}"/><stop offset="1" stop-color="${t.verlauf[2]}"/></linearGradient></defs>`
-    + `<ellipse cx="52" cy="92.6" rx="31" ry="4" fill="#0b1512" fill-opacity=".28"/>`
-    + `<g stroke-linejoin="round" stroke-linecap="round">${saum}`
-    + `<g fill="url(#v)" stroke="${t.rand}" stroke-width="2.7">${zeichne('')}</g>`
-    + `<g fill="none" stroke="${t.linie}" stroke-width="${f.dick ? 3 : 2}">${f.linien.map((d) => `<path d="${d}"/>`).join('')}</g>`
-    + `<g fill="none" stroke="${t.glanz}" stroke-opacity="${t.glanzStaerke}" stroke-width="2.3">${f.glanz.map((d) => `<path d="${d}"/>`).join('')}</g>`
-    + `<g fill="${farbe === 'w' ? t.rand : '#efe6d0'}">${(f.punkte || []).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`
+  const schnitte = f.teile.map((x, i) => `<clipPath id="c${i}">${alsForm(x, '')}</clipPath>`).join('');
+  const teile = f.teile.map((x, i) => alsForm(x, ` fill="${t.schatten}"`)
+    + `<g clip-path="url(#c${i})">${alsForm(x, ` fill="${t.flaeche}" stroke="${t.flaeche}" stroke-width="1" transform="translate(-6.5 -1)"`)}</g>`
+    + alsForm(x, ` fill="none" stroke="${t.rand}"`)).join('');
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">'
+    + `<defs>${schnitte}</defs><g transform="translate(2.5 2)scale(.95)" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">${teile}`
+    + (f.kerbe ? `<path d="${f.kerbe}" fill="none" stroke="${t.rand}" stroke-width="3.2"/>` : '')
+    + (f.auge ? `<circle cx="${f.auge[0]}" cy="${f.auge[1]}" r="${f.auge[2]}" fill="${t.rand}"/>` : '')
     + '</g></svg>';
 }
 

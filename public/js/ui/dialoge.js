@@ -104,7 +104,7 @@ export class Ergebnis {
     this.stand = h('div', { class: 'ergebnis-stand' });
     this.grund = h('p', { class: 'ergebnis-grund' });
     this.platz = h('div', { class: 'ergebnis-angebot' });
-    this.revanche = h('button', { type: 'button', class: 'knopf knopf-haupt', on: { click: () => ui.emit('rematch') } }, 'Revanche');
+    this.revanche = h('button', { type: 'button', class: 'knopf knopf-haupt ergebnis-revanche', on: { click: () => ui.emit('rematch') } }, 'Revanche');
     this.el = h('section', { class: 'blatt ergebnis', role: 'dialog', 'aria-labelledby': id, tabindex: '-1', hidden: true },
       h('header', { class: 'blatt-kopf' }, this.titel,
         h('button', { type: 'button', class: 'knopf-leise', 'aria-label': 'Schließen', on: { click: () => ui.ergebnisVerbergen() } }, zeichen('schliessen'))),
@@ -113,7 +113,7 @@ export class Ergebnis {
         h('div', { class: 'knopf-paar' },
           h('button', { type: 'button', class: 'knopf', on: { click: () => { ui.ergebnisVerbergen(); ui.emit('analyse'); } } }, zeichen('analyse'), 'Analyse'),
           h('button', { type: 'button', class: 'knopf', 'aria-label': 'PGN kopieren', on: { click: () => ui.kopierePgn() } }, zeichen('kopieren'), 'PGN')),
-        h('button', { type: 'button', class: 'knopf', on: { click: () => ui.emit('leave') } }, 'Zum Menü')));
+        h('button', { type: 'button', class: 'knopf ergebnis-menue', on: { click: () => ui.emit('leave') } }, 'Zum Menü')));
   }
 
   fuelle({ result, reason, myResult } = {}, spectator) {

@@ -66,9 +66,13 @@ export class Overlay extends EventTarget {
     kl.toggle('im-spiel', this.imSpiel);
     document.documentElement.classList.toggle('zeigt-3d', !zwei);
     if (zwei && this.imSpiel) {
-      if (this.kopfstapel.parentElement !== this.spiel.rechts) this.spiel.rechts.prepend(this.kopfstapel, this.ergebnis.el);
+      if (this.kopfstapel.parentElement !== this.spiel.rechts) {
+        this.spiel.rechts.prepend(this.kopfstapel, this.ergebnis.el);
+        this.spiel.rechts.append(this.rueckfrage.el);
+      }
     } else if (this.kopfstapel.parentElement !== this.root) {
       this.root.insertBefore(this.ergebnis.el, this.schleier);
+      this.root.insertBefore(this.rueckfrage.el, this.laden);
       this.root.insertBefore(this.kopfstapel, this.laden);
     }
     this.spiel.zeigeAktiven();
@@ -79,7 +83,7 @@ export class Overlay extends EventTarget {
     const ort = /^([0-7]),([0-7])$/.exec(this.boardSlot.dataset.umwandlung || '');
     const amFeld = this.settings.view !== '3d' && ort;
     el.classList.toggle('umwandlung-am-feld', Boolean(amFeld));
-    if (!amFeld) { this.root.insertBefore(el, this.rueckfrage.el); return; }
+    if (!amFeld) { this.root.insertBefore(el, this.laden); return; }
     el.style.setProperty('--spalte', ort[1]);
     el.classList.toggle('umwandlung-von-unten', ort[2] === '7');
     this.spiel.umwandlungsfeld.append(el);
@@ -299,8 +303,8 @@ export class Overlay extends EventTarget {
     if (oben === this.umwandlung.el) this.umwandlung.fertig(null);
     else if (oben === this.rueckfrage.el) this.rueckfrage.fertig(false);
     else if (oben) this.schliesse(oben);
-    else if (!this.spiel.mehr.hidden) this.spiel.mehrOffen(false);
-    else if (!this.spiel.chat.hidden) this.spiel.chatOffen(false);
+    else if (!this.spiel.mehr.hidden && !this.spiel.hatReiter) this.spiel.mehrOffen(false);
+    else if (!this.spiel.chat.hidden && !this.spiel.hatReiter) this.spiel.chatOffen(false);
     else if (!this.ergebnis.el.hidden) this.ergebnisVerbergen();
     else return false;
     return true;
@@ -321,7 +325,7 @@ export class Overlay extends EventTarget {
     addEventListener('pointerdown', (e) => {
       this.tastaturModus = false;
       // Tippen neben das Mehr-Menü (auch aufs Brett) schließt es.
-      if (!this.spiel.mehr.hidden && !this.spiel.mehr.contains(e.target) && !this.spiel.aMehr.contains(e.target)) this.spiel.mehrOffen(false);
+      if (!this.spiel.mehr.hidden && !this.spiel.hatReiter && !this.spiel.mehr.contains(e.target) && !this.spiel.aMehr.contains(e.target)) this.spiel.mehrOffen(false);
       // Tippen aufs Brett beendet die Texteingabe.
       if (istTextfeld(document.activeElement) && (!this.root.contains(e.target) || this.boardSlot.contains(e.target))) document.activeElement.blur();
     }, true);

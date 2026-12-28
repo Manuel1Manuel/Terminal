@@ -127,3 +127,17 @@ main.js reicht diese Ereignisse an play() weiter und löst selbst NUR check, clo
 - `settings.view`: '2d' (Standard) | '3d'; Event 'setting' {key:'view', value}. Kamera, Jahreszeit und Grafikqualität erscheinen nur bei '3d'.
 - main.js lädt Stage samt Three.js per dynamischem import() ERST, wenn '3d' gewählt wird; Umschalten mitten in der Partie erhält Stellung, Ausrichtung,
   Markierungen und Interaktion. Das inaktive Brett ist angehalten (setPaused) und sendet nichts. Scheitert 3D, bleibt 2D.
+
+## K: Kontensystem
+Dateien von Agent K: `worker/konten*.js`, `public/js/konto/*`, `public/css/konto.css`, `test/konten*.mjs`.
+- Gäste können weiter ohne Konto spielen. Konto = eindeutiger Name (Groß/Klein und Verwechslungszeichen egal) + Passwort, E-Mail optional (nur zum Zurücksetzen).
+- `worker/konten.js` exportiert die Durable-Object-Klasse `Konten` (SQLite, Bindung `KONTEN`, kein D1) sowie
+  `behandleKonto(request, env, ctx) -> Response` für alles unter `/api/konto/*` und
+  `leseSitzung(request, env) -> Promise<{ id, name } | null>` (Cookie prüfen; auch beim WebSocket-Upgrade nutzbar) und
+  `istNameVergeben(name, env) -> Promise<boolean>`.
+- Agent F bindet das in `worker/index.js` und `wrangler.toml` ein (Migration in new_sqlite_classes). Online gilt: angemeldet -> der Kontoname vom SERVER zählt,
+  nicht der vom Client gesendete; Gäste erhalten serverseitig den Zusatz " (Gast)" und können so keinen Kontonamen vortäuschen. Im Spielerobjekt zusätzlich `konto: true|false`.
+- `public/js/konto/konto.js`: `createKonto({ root }) -> EventTarget mit { nutzer: {name,email?,emailBestaetigt}|null, laden(): Promise, oeffne(ansicht?: 'anmelden'|'registrieren'|'profil'|'zuruecksetzen'), schliesse(), abmelden() }`,
+  Event 'aenderung' {nutzer}. Zeichnet seinen Dialog selbst (konto.css, nutzt die CSS-Variablen aus overlay.css).
+- Overlay: Menüpunkt "Anmelden" bzw. Kontoname, Event 'konto' {}; `overlay.setKonto(nutzer|null)`; Namensfeld entfällt, wenn angemeldet.
+- main.js (F): erzeugt Konto, verbindet 'konto' -> oeffne(), 'aenderung' -> overlay.setKonto(). `?reset=TOKEN` und `?bestaetigen=TOKEN` verarbeitet konto.js in laden() und entfernt sie sofort aus der Adresszeile.

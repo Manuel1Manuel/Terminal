@@ -28,7 +28,7 @@ export class Koerper {
     this.im = 1 / m;
     this.ia = 1 / (0.36 * m * this.radius * this.radius);
     this.it = 1 / (m * (0.2 * this.radius * this.radius + this.hoehe * this.hoehe / 13));
-    this.wach = true; this.ruhe = 0; this.gehalten = false; this.ziel = new THREE.Vector3(); this.kontakt = false; this.klang = 0; this.schleif = 0;
+    this.wach = true; this.ruhe = 0; this.energie = 0.01; this.gehalten = false; this.ziel = new THREE.Vector3(); this.kontakt = false; this.klang = 0; this.schleif = 0;
     this.ersterStoss = true; this.kugelR = Math.max(this.hoehe * 0.7, this.radius * 1.2);
   }
   vonFigur() {
@@ -86,7 +86,7 @@ export class Physik {
     piece.koerper = null;
     for (const k of this.koerper) this.wecke(k);
   }
-  wecke(k) { k.wach = true; k.ruhe = 0; }
+  wecke(k) { if (!k.wach) k.energie = 0.01; k.wach = true; k.ruhe = 0; }
   weckeNahe(x, z, r) { for (const k of this.koerper) if (Math.hypot(k.pos.x - x, k.pos.z - z) < r) this.wecke(k); }
   get aktiv() { for (const k of this.koerper) if (k.wach || k.gehalten) return true; return false; }
 
@@ -141,14 +141,19 @@ export class Physik {
         const b = 1 - (1.4 + 0.5 / (0.25 + w)) * H; k.w.multiplyScalar(Math.max(0, b));
         const glatt = Math.hypot(k.v.x, k.v.z);
         if (glatt > 0.28 && k.achse.y > 0.97 && Math.abs(k.v.y) < 0.05) { if (k.schleif <= 0) this.beiSchleifen?.(k, clamp(glatt / 1.6, 0.1, 1)); k.schleif = 0.3; }
-        const v2 = k.v.lengthSq();
-        if (v2 < 0.004 && w < 0.9) { k.ruhe += v2 < 0.0009 && w < 0.35 ? H : H * 0.35; if (k.ruhe > 0.4) { k.wach = false; k.v.set(0, 0, 0); k.w.set(0, 0, 0); } } else k.ruhe = 0;
+      }
+      // Einschlafen nach geglätteter Bewegungsenergie: kurzes Abheben beim Ausschaukeln zählt noch als Ruhe
+      k.energie += (k.v.lengthSq() + w * w * 0.0004 - k.energie) * H * 4;
+      if (k.gehalten) k.energie = 1;
+      else if (k.energie < 0.0007) {
+        const steht = Math.abs(k.achse.y); k.ruhe += H;
+        if (k.ruhe > (steht > 0.9995 || steht < 0.3 ? 0.35 : 2)) { k.wach = false; k.v.set(0, 0, 0); k.w.set(0, 0, 0); }
       } else k.ruhe = 0;
       const f = this.kaefig;
       if (f) {
         // Letzte Sicherung: nie aus dem Raum
         for (let a = 0; a < 3; a++) {
-          const c = a === 0 ? 'x' : a === 1 ? 'y' : 'z', r = k.radius;
+          const c = a === 0 ? 'x' : a === 1 ? 'y' : 'z', r = a === 1 ? 0.002 : k.radius;
           if (k.pos[c] < f.min[c] + r) { k.pos[c] = f.min[c] + r; if (k.v[c] < 0) k.v[c] *= -0.3; }
           if (k.pos[c] > f.max[c] - r) { k.pos[c] = f.max[c] - r; if (k.v[c] > 0) k.v[c] *= -0.3; }
         }

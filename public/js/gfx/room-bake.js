@@ -31,7 +31,7 @@ export function bakeLight(renderer, { positions, normals, twoSided, occluder, qu
   const shoot = (o, nl, w, target, id = -1, mode = 0, min = .05) => {
     cam.position.set(...o); cam.up.set(Math.abs(nl[1]) > .9 ? 1 : 0, Math.abs(nl[1]) > .9 ? 0 : 1, 0); cam.lookAt(o[0] + nl[0], o[1] + nl[1], o[2] + nl[2]); cam.updateMatrixWorld(); dm.uniforms.uO.value.set(...o);
     renderer.setClearColor(clear, 1); renderer.setRenderTarget(dep); renderer.clear(); renderer.render(scene, cam);
-    VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); u.uO.value.set(...o); u.uNl.value.set(...nl); u.uW.value.set(...w); u.uId.value = id; u.uMode.value = mode; u.uMin.value = min; quad.draw(renderer, g, target);
+    VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); u.uO.value.set(...o); u.uNl.value.set(...nl); u.uW.value.set(...w); u.uId.value = id; u.uMode.value = mode; u.uMin.value = min; u.tE.value = target === b1 ? tP : b1.texture; quad.draw(renderer, g, target);
   };
   const Q = quality === 'high' ? 1.5 : quality === 'medium' ? 1 : .7, halton = (i, b) => { let f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
   // 1. Himmelslicht durch die Fenster

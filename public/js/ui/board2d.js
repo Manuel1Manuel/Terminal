@@ -98,6 +98,8 @@ export class Board2D extends EventTarget {
     const dpr = window.devicePixelRatio || 1;
     this.groesse = Math.floor((breite * dpr) / 8) * 8 / dpr;
     this.el.style.width = this.el.style.height = `${this.groesse}px`;
+    const klein = this.groesse < 500;
+    if (klein !== this.klein) { this.klein = klein; this.#beschrifte(); }
   }
 
   // ---- Koordinaten
@@ -523,10 +525,12 @@ export class Board2D extends EventTarget {
 
   #beschrifte() {
     const teile = [];
+    const g = this.klein ? 0.25 : 0.2; // auf kleinen Brettern verhältnismäßig größer
+    this.schrift.style.fontSize = `${g}px`;
     for (let i = 0; i < 8; i++) {
       const r = this.unten === 'w' ? 7 - i : i; const d = this.unten === 'w' ? i : 7 - i;
       const links = this.unten === 'w' ? 0 : 7; const unten = this.unten === 'w' ? 0 : 7;
-      teile.push(s('text', { x: 0.05, y: i + 0.19, class: istHell(links, r) ? 'b2-auf-hell' : 'b2-auf-dunkel' }, String(r + 1)));
+      teile.push(s('text', { x: 0.05, y: i + g + 0.02, class: istHell(links, r) ? 'b2-auf-hell' : 'b2-auf-dunkel' }, String(r + 1)));
       teile.push(s('text', { x: i + 0.955, y: 7.945, 'text-anchor': 'end', class: istHell(d, unten) ? 'b2-auf-hell' : 'b2-auf-dunkel' }, DATEIEN[d]));
     }
     this.schrift.replaceChildren(...teile);

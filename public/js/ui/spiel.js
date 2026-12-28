@@ -1,5 +1,5 @@
 import { h, setText, saubererText, neueId } from './dom.js';
-import { figur, zeichen, FIGUR_NAME } from './symbole.js';
+import { figur, zeichen, person, FIGUR_NAME } from './symbole.js';
 import { Uhr } from './uhr.js';
 
 const DEUTSCH = { N: 'S', B: 'L', R: 'T', Q: 'D' };
@@ -20,7 +20,7 @@ class Schild {
     this.figuren = h('span', { class: 'beute' });
     this.plus = h('span', { class: 'beute-plus' });
     this.uhr = new Uhr();
-    this.bild = h('span', { class: 'schild-bild', 'aria-hidden': 'true' });
+    this.bild = h('span', { class: 'schild-bild', 'aria-hidden': 'true' }, person());
     this.el = h('div', { class: 'schild' }, this.bild,
       h('div', { class: 'schild-text' },
         h('div', { class: 'schild-zeile' }, this.punkt, this.name, this.elo, this.weg),
@@ -34,7 +34,6 @@ class Schild {
     const n = saubererText(info?.name, 24) || (farbe === 'w' ? 'Weiß' : 'Schwarz');
     setText(this.name, n);
     this.name.title = n;
-    setText(this.bild, Array.from(n)[0].toLocaleUpperCase('de'));
     setText(this.elo, info?.elo ? String(info.elo) : '');
     this.uhr.el.setAttribute('aria-label', `Uhr ${n}`);
   }
@@ -116,8 +115,9 @@ export class Spielansicht {
       const folge = Object.keys(KAMERA);
       ui.setSetting('camera', folge[(folge.indexOf(ui.settings.camera) + 1) % folge.length]);
     } } }, this.kameraBild, this.kameraText);
-    this.aAnsicht = h('button', { type: 'button', class: 'aktion', on: { click: () => ui.setSetting('view', ui.settings.view === '3d' ? '2d' : '3d') } });
-    this.aChat = aktion('chat', 'Chat', () => this.chatOffen(this.chat.hidden));
+    this.aKamera.classList.add('nur-3d');
+    this.aAnsicht = h('button', { type: 'button', class: 'aktion nur-3d', on: { click: () => ui.setSetting('view', ui.settings.view === '3d' ? '2d' : '3d') } });
+    this.aChat = aktion('chat', 'Chat', () => this.chatOffen(this.chat.hidden), 'aktion-chat');
     this.zaehler = h('span', { class: 'zaehler', hidden: true });
     this.aChat.append(this.zaehler);
     this.aRemis = aktion('remis', 'Remis', () => this.#remis(), 'aktion-breit nur-2d');
@@ -126,14 +126,15 @@ export class Spielansicht {
     this.aMehr.setAttribute('aria-expanded', 'false');
     this.aErgebnis = h('button', { type: 'button', class: 'knopf knopf-haupt knopf-ergebnis', hidden: true, on: { click: () => ui.ergebnisZeigen() } }, 'Ergebnis');
     this.aktionen = h('div', { class: 'aktionen', role: 'toolbar', 'aria-label': 'Aktionen' },
-      this.aZurueck, this.aTipp, this.aDrehen, this.aKamera, this.aAnsicht, this.aRemis, this.aAufgeben, this.aChat, this.aMehr);
+      this.aZurueck, this.aTipp, this.aRemis, this.aAufgeben, this.aDrehen, this.aKamera, this.aAnsicht, this.aChat, this.aMehr);
 
     const punkt = (bild, text, fn) => h('button', { type: 'button', class: 'mehr-zeile', on: { click: () => { this.mehrOffen(false); fn(); } } }, zeichen(bild), text);
     this.mRemis = punkt('remis', 'Remis anbieten', () => this.#remis());
     this.mAufgeben = punkt('aufgeben', 'Aufgeben', () => this.#aufgeben());
     this.mRemis.classList.add('mehr-remis');
+    this.mAnsicht = h('button', { type: 'button', class: 'mehr-zeile', on: { click: () => { this.mehrOffen(false); ui.setSetting('view', ui.settings.view === '3d' ? '2d' : '3d'); } } });
     this.mAufgeben.classList.add('mehr-schmal');
-    this.mehr = h('div', { class: 'mehr', id: neueId('mehr'), hidden: true }, this.mRemis, this.mAufgeben,
+    this.mehr = h('div', { class: 'mehr', id: neueId('mehr'), hidden: true }, this.mRemis, this.mAufgeben, this.mAnsicht,
       punkt('kopieren', 'PGN kopieren', () => ui.kopierePgn()),
       punkt('einstellungen', 'Einstellungen', () => ui.oeffneEinstellungen()),
       punkt('verlassen', 'Verlassen', () => this.#verlassen()));
@@ -142,13 +143,33 @@ export class Spielansicht {
     this.#baueChat();
 
     this.links = h('div', { class: 'spalte-links' }, this.oben.el, this.balken, this.unten.el);
-    this.rechts = h('div', { class: 'spalte-rechts' }, this.aErgebnis, this.zugfeld, this.chat, this.aktionen, this.mehr);
+    const reiter = (bild, text, fn) => h('button', { type: 'button', class: 'reiter-knopf', role: 'tab', 'aria-selected': 'false', on: { click: fn } }, zeichen(bild), h('span', null, text));
+    this.rZuege = reiter('zuege', 'Züge', () => { this.chatOffen(false); this.mehrOffen(false); });
+    this.rChat = reiter('chat', 'Chat', () => this.chatOffen(true));
+    this.zaehler2 = h('span', { class: 'zaehler', hidden: true });
+    this.rChat.append(this.zaehler2);
+    this.rPartie = reiter('partie', 'Partie', () => this.mehrOffen(true));
+    this.reiter = h('div', { class: 'reiter', role: 'tablist', 'aria-label': 'Seitenbereich' }, this.rZuege, this.rChat, this.rPartie);
+    this.zahnrad = h('button', { type: 'button', class: 'knopf-leise zahnrad', 'aria-label': 'Einstellungen', title: 'Einstellungen', on: { click: () => ui.oeffneEinstellungen() } }, zeichen('zahnrad'));
+    this.rechts = h('div', { class: 'spalte-rechts' }, this.reiter, this.aErgebnis, this.zugfeld, this.chat, this.aktionen, this.mehr);
     this.boardSlot = h('div', { class: 'board-slot' });
     this.umwandlungsfeld = h('div', { class: 'umwandlungsfeld' });
     this.brettfeld = h('div', { class: 'brettfeld' }, this.boardSlot, this.umwandlungsfeld);
-    this.el = h('div', { class: 'spiel' }, this.brettfeld, this.links, this.rechts);
+    this.el = h('div', { class: 'spiel' }, this.brettfeld, this.links, this.zahnrad, this.rechts);
+    this.#zeigeReiter();
     this.setzeKamera(ui.settings.camera);
     this.setzeAnsicht(ui.settings.view);
+  }
+
+  /** Seitenbereich mit Reitern (2D quer); sonst sind Chat und Mehr aufklappbare Blätter. */
+  get hatReiter() { return this.reiter.offsetParent !== null; }
+
+  #zeigeReiter() {
+    const chat = !this.chat.hidden; const mehr = !this.mehr.hidden;
+    this.rechts.classList.toggle('mit-chat', chat);
+    this.rechts.classList.toggle('mit-mehr', mehr);
+    for (const [k, an] of [[this.rZuege, !chat && !mehr], [this.rChat, chat], [this.rPartie, mehr]]) k.setAttribute('aria-selected', String(an));
+    if (!chat && !mehr) this.zeigeAktiven();
   }
 
   get sichtPly() { return this.ply < 0 ? this.moves.length : this.ply; }
@@ -186,7 +207,7 @@ export class Spielansicht {
     if (offen === !this.chat.hidden) return;
     if (offen) this.mehrOffen(false);
     this.chat.hidden = !offen;
-    this.rechts.classList.toggle('mit-chat', offen);
+    this.#zeigeReiter();
     this.aChat.setAttribute('aria-expanded', String(offen));
     if (offen) {
       this.#ungelesen(0);
@@ -200,8 +221,7 @@ export class Spielansicht {
 
   #ungelesen(n) {
     this.ungelesen = n;
-    this.zaehler.hidden = n === 0;
-    setText(this.zaehler, n > 9 ? '9+' : n);
+    for (const z of [this.zaehler, this.zaehler2]) { z.hidden = n === 0; setText(z, n > 9 ? '9+' : n); }
     this.aChat.setAttribute('aria-label', n ? `Chat, ${n} ungelesen` : 'Chat');
   }
 
@@ -218,7 +238,9 @@ export class Spielansicht {
 
   mehrOffen(offen) {
     if (offen === !this.mehr.hidden) return;
+    if (offen) this.chatOffen(false);
     this.mehr.hidden = !offen;
+    this.#zeigeReiter();
     this.aMehr.setAttribute('aria-expanded', String(offen));
     if (offen && this.ui.tastaturModus) this.mehr.querySelector('button:not([hidden])')?.focus();
   }
@@ -242,7 +264,7 @@ export class Spielansicht {
     this.aErgebnis.hidden = true;
     this.el.dataset.modus = mode || 'lokal';
     const online = mode === 'online';
-    this.aChat.hidden = !online;
+    this.aChat.hidden = this.rChat.hidden = !online;
     this.ausrichtung = null;
     this.setzeAusrichtung(orientation || myColor || 'w');
     this.#rechte();
@@ -290,6 +312,7 @@ export class Spielansicht {
     this.aAnsicht.replaceChildren(h('span', { class: 'aktion-bild' }, zeichen(ansicht === '3d' ? 'oben' : 'raum')), h('span', { class: 'aktion-text' }, ziel));
     this.aAnsicht.setAttribute('aria-label', `${ziel}-Ansicht`);
     this.aAnsicht.title = `${ziel}-Ansicht`;
+    this.mAnsicht.replaceChildren(zeichen(ansicht === '3d' ? 'oben' : 'raum'), `${ziel}-Ansicht`);
   }
 
   /** Verbindungspunkt und Anwesenheit stehen am Schild des Gegners. */

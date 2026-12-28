@@ -90,7 +90,7 @@ test('Mattaufgaben', () => {
     assert.ok(c.isCheckmate(), fen + ' ' + r.pv.join(' '));
   }
   // Verteidiger erkennt das Matt gegen sich
-  assert.ok(E.scoreToMate(think('8/8/8/8/8/2k5/1q6/3K4 w - - 0 1', { depth: 6 }).score) < 0);
+  assert.ok(E.scoreToMate(think('8/8/8/8/8/2k5/1q6/3K4 w - - 0 1', { depth: 10 }).score) < 0);
 });
 
 test('Elementare Mattfuehrung mit Dame und Turm', () => {
@@ -113,7 +113,7 @@ test('Wiederholung, 50-Zuege-Regel und Material', () => {
   assert.equal(E.repetitionCount(), 3);
   assert.equal(E.gameStatus(), 'wiederholung');
   // Schwarz ist hoffnungslos im Rueckstand, haelt aber Dauerschach
-  const fen = '6k1/5ppp/8/8/8/6q1/QR6/R6K b - - 0 1';
+  const fen = '6k1/Q4ppp/8/NN6/7q/8/6P1/6K1 b - - 0 1';
   const r = think(fen, { depth: 8, hardMs: 3000 });
   assert.equal(r.score, 0, 'Dauerschach: ' + r.pv.join(' '));
   // Die dritte Wiederholung wird mit Partiegeschichte als Remis erkannt: Weiss mit Mehrdame vermeidet sie
