@@ -6,9 +6,16 @@
   "scripts": {
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
-    "vendor": "node scripts/vendor.mjs",
-    "test": "node --test \"test/*.test.mjs\""
+    "vendor": "node scripts/vendor.mjs && node scripts/offline.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "offline": "node scripts/offline.mjs",
+    "predeploy": "node scripts/offline.mjs"
   },
-  "dependencies": { "chess.js": "1.4.0", "three": "0.188.0" },
-  "devDependencies": { "wrangler": "4.177.0" }
+  "dependencies": {
+    "chess.js": "1.4.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
 }

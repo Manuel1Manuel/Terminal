@@ -4,6 +4,7 @@ import { kopiere } from '/js/ui/dom.js';
 import { Ansichten, Brett } from '/js/game/brett.js';
 import { Spiel } from '/js/game/spiel.js';
 import * as netz from '/js/net/online.js';
+import { richteOfflineEin } from '/js/offline.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -240,6 +241,8 @@ async function starte() {
     get stage() { return ansichten.geladen['3d'] ?? null; },
   };
   window.__ready = true;
+  // Zuletzt, damit das Laden für später das Spiel nicht ausbremst. Gewechselt wird nur im Menü.
+  richteOfflineEin(() => !spiel.modus && !spiel.raum && !spiel.lobby && !spiel.suche);
 }
 
 starte().catch((f) => {

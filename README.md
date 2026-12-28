@@ -40,9 +40,14 @@ Veröffentlichen ersetzt die bisherige Seite unter dieser Adresse. Die alte D1-D
 | `public/js/gfx/` | 3D-Ansicht (Three.js, wird erst bei Bedarf geladen) |
 | `public/js/bots/` | eigene Schachengine im Web Worker |
 | `public/js/audio/`, `public/sounds/` | Geräusche |
+| `public/sw.js`, `public/js/offline.js` | Offline-Betrieb |
 | `public/_headers` | Sicherheits- und Cache-Kopfzeilen |
 
 Es gibt keinen Build-Schritt. `npm run vendor` kopiert chess.js und Three.js nach einem Update in `public/vendor/`. Die Schnittstellen zwischen den Teilen stehen in `docs/ARCHITEKTUR.md`.
+
+## Offline
+
+Nach dem ersten Besuch läuft alles außer Online-Partien und Konten ohne Netz (`public/sw.js`). Nach jeder Änderung unter `public/` einmal `npm run offline` ausführen, sonst sehen Besucher weiter die alte Fassung; `npm test` meldet das.
 
 ## Tests
 
