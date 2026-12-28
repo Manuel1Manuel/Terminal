@@ -282,6 +282,7 @@ export class Overlay extends EventTarget {
     if (key === 'view') { this.spiel.setzeAnsicht(value); this.#ordne(); }
     if (key === 'camera') this.spiel.setzeKamera(value);
     if (key === 'evalBar') this.spiel.bewertung();
+    if (key === 'premove') this.spiel.setzeVorauszug(value);
     if (!silent) this.emit('setting', { key, value });
   }
 

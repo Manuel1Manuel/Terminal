@@ -171,7 +171,7 @@ async function starte() {
   const konto = richteKontoEin(await kontoTeil, overlay);
   const spiel = new Spiel({
     brett, overlay, bots: botTeil.BOTS, netz, createBot: botTeil.createBot, createAnalyzer: botTeil.createAnalyzer,
-    bewertungAn: settings.evalBar, ton: ton.spiele, kopiere, meinName: () => konto?.nutzer?.name || settings.playerName,
+    bewertungAn: settings.evalBar, vorauszugAn: settings.premove, ton: ton.spiele, kopiere, meinName: () => konto?.nutzer?.name || settings.playerName,
     einladung: (code) => `${location.origin}/?raum=${encodeURIComponent(code)}`,
   });
   spiel.addEventListener('raum', ({ detail }) => setzeRaumAdresse(detail.code));
@@ -185,6 +185,7 @@ async function starte() {
     if (key === 'camera') buehne?.setCameraMode(value);
     if (key === 'sound') ton.setzeAn(value);
     if (key === 'evalBar') spiel.setzeBewertung(value);
+    if (key === 'premove') spiel.schalteVorauszug(value);
   });
   // Die Bühne kann den Kameramodus selbst wechseln (z. B. beim Loslaufen); die Anzeige folgt.
   brett.addEventListener('camera', ({ detail }) => overlay.setSetting('camera', detail?.mode, { silent: true }));

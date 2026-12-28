@@ -16,11 +16,12 @@ const PRUEFER = {
   season: (v) => [1, 2, 3, 4].includes(v),
   camera: (v) => ['sitz', 'oben', 'frei'].includes(v),
   evalBar: (v) => typeof v === 'boolean',
+  premove: (v) => typeof v === 'boolean',
   playerName: (v) => typeof v === 'string',
 };
 
 export function ladeEinstellungen() {
-  const werte = { view: '2d', quality: 'auto', sound: true, season: jahreszeitJetzt(), camera: 'sitz', evalBar: false, playerName: '' };
+  const werte = { view: '2d', quality: 'auto', sound: true, season: jahreszeitJetzt(), camera: 'sitz', evalBar: false, premove: true, playerName: '' };
   try {
     const roh = JSON.parse(localStorage.getItem(SCHLUESSEL) || '{}');
     for (const k of Object.keys(werte)) if (roh && PRUEFER[k](roh[k])) werte[k] = roh[k];
@@ -65,7 +66,7 @@ export class EinstellungenBlatt {
       h('div', { class: 'blatt-inhalt' },
         this.name.el, this.felder.view.el,
         h('div', { class: 'nur-3d gruppe' }, this.felder.camera.el, this.felder.season.el, this.felder.quality.el),
-        schalter('sound', 'Ton'), schalter('evalBar', 'Bewertungsbalken')));
+        schalter('sound', 'Ton'), schalter('premove', 'Vorauszug'), schalter('evalBar', 'Bewertungsbalken')));
   }
 
   setzen(key, value) { this.felder[key]?.setzen(value); }

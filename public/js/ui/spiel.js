@@ -108,6 +108,8 @@ export class Spielansicht {
       h('span', { class: 'aktion-bild' }, zeichen(name)), h('span', { class: 'aktion-text' }, text));
     this.aZurueck = aktion('zurueck', 'Zurück', () => ui.emit('undo'));
     this.aTipp = aktion('tipp', 'Tipp', () => ui.emit('hint'));
+    this.aVoraus = aktion('voraus', 'Vorauszug', () => ui.setSetting('premove', !ui.settings.premove), 'aktion-voraus');
+    this.setzeVorauszug(ui.settings.premove);
     this.aDrehen = aktion('drehen', 'Drehen', () => {
       this.setzeAusrichtung(this.ausrichtung === 'w' ? 'b' : 'w');
       ui.emit('flip-board', { orientation: this.ausrichtung });
@@ -127,7 +129,7 @@ export class Spielansicht {
     this.aMehr.setAttribute('aria-expanded', 'false');
     this.aErgebnis = h('button', { type: 'button', class: 'knopf knopf-haupt knopf-ergebnis', hidden: true, on: { click: () => ui.ergebnisZeigen() } }, 'Ergebnis');
     this.aktionen = h('div', { class: 'aktionen', role: 'toolbar', 'aria-label': 'Aktionen' },
-      this.aZurueck, this.aTipp, this.aRemis, this.aAufgeben, this.aDrehen, this.aKamera, this.aAnsicht, this.aChat, this.aMehr);
+      this.aZurueck, this.aVoraus, this.aTipp, this.aRemis, this.aAufgeben, this.aDrehen, this.aKamera, this.aAnsicht, this.aChat, this.aMehr);
 
     const punkt = (bild, text, fn) => h('button', { type: 'button', class: 'mehr-zeile', on: { click: () => { this.mehrOffen(false); fn(); } } }, zeichen(bild), text);
     this.mRemis = punkt('remis', 'Remis', () => this.#remis());
@@ -284,6 +286,7 @@ export class Spielansicht {
     const spielt = !this.spectator && !this.vorbei;
     for (const el of [this.aRemis, this.aAufgeben, this.mRemis, this.mAufgeben]) el.hidden = !spielt;
     this.aZurueck.hidden = !spielt;
+    this.aVoraus.hidden = !spielt || (this.mode !== 'online' && this.mode !== 'bot');
     this.aTipp.hidden = !spielt || (this.mode === 'online' && !this.stand.canHint);
   }
 
@@ -308,6 +311,8 @@ export class Spielansicht {
     this.aKamera.setAttribute('aria-label', `Kamera: ${KAMERA[modus]}`);
     this.aKamera.title = `Kamera: ${KAMERA[modus]}`;
   }
+
+  setzeVorauszug(an) { this.aVoraus.setAttribute('aria-pressed', String(Boolean(an))); }
 
   setzeAnsicht(ansicht) {
     const ziel = ansicht === '3d' ? '2D' : '3D';

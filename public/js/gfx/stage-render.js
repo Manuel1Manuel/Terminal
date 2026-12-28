@@ -180,7 +180,7 @@ vec3 bild() {
   if (hi - lo > max(0.09, hi * 0.2)) {
     vec2 r = vec2((c + d) - (a + b), (b + d) - (a + c));   // entlang der Kante
     float k = 1.0 / (min(abs(r.x), abs(r.y)) + max((a + b + c + d) * 0.03, 0.008));
-    r = clamp(r * k, -6.0, 6.0) * t;
+    r = clamp(r * k, -3.0, 3.0) * t;
     vec3 e = 0.5 * (stauch(vUv - r / 6.0) + stauch(vUv + r / 6.0));
     vec3 f = e * 0.5 + 0.25 * (stauch(vUv - r * 0.5) + stauch(vUv + r * 0.5));
     float lf = dot(f, L);

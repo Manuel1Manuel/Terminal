@@ -671,3 +671,9 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
   .ansicht-2d:not(.im-spiel) { --brett: min(100dvh - 20px, 100vw - 424px - env(safe-area-inset-left) - var(--rand-r) - 24px); }
   .ansicht-2d:not(.im-spiel) .spiel { padding-left: calc(424px + env(safe-area-inset-left)); }
 }
+
+/* Vorauszug-Schalter: Zustand über Farbe und Balken, nicht nur über Farbe */
+.aktion-voraus .aktion-bild { opacity: .5; }
+.aktion-voraus[aria-pressed='true'] { color: #b5d89a; }
+.aktion-voraus[aria-pressed='true'] .aktion-bild { opacity: 1; }
+.aktion-voraus[aria-pressed='true']::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: currentColor; }

@@ -29,7 +29,7 @@ export class Stage extends EventTarget {
     this.kette = new Bildkette({ canvas, quality: this.quality });
     this.renderer = this.kette.renderer;
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(38, 1, 0.02, 120);
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.02, 40);
     this.scene.add(this.camera);
     this.kamera = new Kamerafuehrung(this.camera);
     this.kamera.beiSchritt = (staerke, pan) => this._sende('sound', { kind: 'step', strength: staerke, pan });
@@ -126,7 +126,7 @@ export class Stage extends EventTarget {
     clock.group.visible = !!this._uhr;
     this.scene.add(clock.group);
     if (this._uhr) clock.setTimes(this._uhr.w, this._uhr.b, this._uhr.a);
-    if (this.season !== null) room.setSeason?.(this.season);
+    if (this.season !== null) room.setSeason?.(this.season, true);
     if (this.tageszeit !== null) room.setTimeOfDay?.(this.tageszeit);
     const c = room.colliders || [];
     this._raumGrenzen(c, room.bounds);
@@ -321,7 +321,7 @@ export class Stage extends EventTarget {
     if (this._uhrAktiv !== active) { this._uhrAktiv = active; this._schattenNach = 12; }
   }
 
-  setSeason(n) { this.season = clamp(Math.round(n) || 1, 1, 4); this.room.setSeason?.(this.season); this._schattenNach = 3; }
+  setSeason(n, immediate = false) { this.season = clamp(Math.round(n) || 1, 1, 4); this.room.setSeason?.(this.season, immediate || !this._raf); this._schattenNach = 3; }
   setTimeOfDay(h) { this.tageszeit = h; this.room.setTimeOfDay?.(h); this._schattenNach = 3; }
 
   async setQuality(q) {

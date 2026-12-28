@@ -137,7 +137,7 @@ test('Botpartie: Antwortzug, zwei Halbzüge zurück, Tipp, ungültiger Botzug', 
   t.after(() => a.spiel.dispose());
   a.overlay.sende('start-bot', { botId: 'x', color: 'w', time: { baseMs: 60000, incMs: 1000 } });
   await a.ziehe('e2', 'e4');
-  assert.deepEqual(a.stage.letzter('setInteractive')[1].colors, []);
+  assert.deepEqual(a.stage.letzter('setInteractive')[1].colors, ['w'], 'eigene Figuren bleiben für Vorauszüge frei');
   await bis(() => a.spiel.zuege.length === 2);
   assert.deepEqual(fragen[0].moves, ['e2e4']);
   assert.equal(fragen[0].winc, 1000);
@@ -293,4 +293,27 @@ test('Ansicht, die nicht lädt, lässt die alte stehen und darf erneut versucht 
   await assert.rejects(ansichten.zeige('3d'));
   assert.equal(versuche, 2);
   assert.equal(brett.aktiv, flach);
+});
+
+test('Vorauszug gegen Bot: gesetzt, während der Bot denkt, danach ausgeführt; Schalter verwirft und sperrt', async () => {
+  const { spiel, stage, ziehe } = aufbau({ botZuege: ['e7e5', 'b8c6', 'g8f6'] });
+  await spiel.starteBot({ botId: 'x', color: 'w', time: null });
+  await ziehe('e2', 'e4');
+  await ziehe('g1', 'f3'); // Bot denkt noch
+  assert.deepEqual(spiel.vorauszug, { from: 'g1', to: 'f3' });
+  await bis(() => spiel.zuege.length >= 3);
+  assert.equal(spiel.zuege[2].san, 'Nf3');
+  assert.equal(spiel.vorauszug, null);
+  await ziehe('f1', 'c4');
+  assert.ok(spiel.vorauszug);
+  spiel.schalteVorauszug(false);
+  assert.equal(spiel.vorauszug, null);
+  assert.deepEqual(stage.letzter('setInteractive')[1].colors, []);
+  await ziehe('f1', 'c4');
+  assert.equal(spiel.vorauszug, null);
+  await bis(() => spiel.zuege.length === 4);
+  await ruhe(30);
+  assert.equal(spiel.zuege.length, 4);
+  assert.deepEqual(stage.letzter('setInteractive')[1].colors, ['w']);
+  spiel.dispose();
 });

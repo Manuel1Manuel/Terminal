@@ -31,6 +31,7 @@ export class Spiel extends EventTarget {
       netz: a.netz, ton: a.ton ?? (() => {}), kopiere: a.kopiere, meinName: a.meinName ?? (() => ''), einladung: a.einladung ?? ((c) => c),
     });
     this.bewertungAn = Boolean(a.bewertungAn);
+    this.vorauszugAn = a.vorauszugAn !== false;
     this.lauf = 0; // steigt bei jeder neuen Partie; alte asynchrone Ergebnisse erkennen sich daran
     this.warteschlange = Promise.resolve();
     this.leere();
@@ -110,6 +111,8 @@ export class Spiel extends EventTarget {
   get sichtPly() { return this.sicht ?? this.zuege.length; }
   get amZug() { return this.chess.turn(); }
   get onlineLaeuft() { return this.modus === 'online' && !this.ende; }
+  /** Der Gegner (Mensch oder Bot) ist am Zug: Eigene Züge gelten dann als Vorauszug. */
+  get wartetAufGegner() { return this.aktiv && !this.zuschauer && (this.modus === 'online' || this.modus === 'bot') && this.amZug !== this.meineFarbe; }
 
   fenBei(ply) {
     if (ply >= this.zuege.length) return this.chess.fen();
@@ -245,10 +248,10 @@ export class Spiel extends EventTarget {
     let farben = [];
     if (this.aktiv && this.live && !this.zuschauer) {
       if (this.modus === 'lokal') farben = [this.amZug];
-      else if (this.modus === 'online' || this.amZug === this.meineFarbe) farben = [this.meineFarbe];
+      else if (this.amZug === this.meineFarbe || this.vorauszugAn) farben = [this.meineFarbe];
     }
     // Nur bei echten Änderungen melden, sonst würde ein Serverstand mitten im Ziehen die Figur loslassen.
-    const schluessel = `${this.lauf}|${farben}|${this.zuege.length}|${this.sichtPly}|${this.amZug}`;
+    const schluessel = `${this.lauf}|${farben}|${this.zuege.length}|${this.sichtPly}|${this.amZug}|${this.vorauszugAn}`;
     if (schluessel === this.bedienung) return;
     this.bedienung = schluessel;
     this.brett.setInteractive({ colors: farben, legalMoves: (feld) => this.moegliche(feld) });
@@ -258,7 +261,7 @@ export class Spiel extends EventTarget {
     if (!this.aktiv || !this.live || this.zuschauer) return [];
     const figur = this.chess.get(feld);
     if (!figur) return [];
-    if (this.modus === 'online' && this.amZug !== this.meineFarbe) return figur.color === this.meineFarbe ? vorauszuege(this.chess, feld) : [];
+    if (this.wartetAufGegner) return this.vorauszugAn && figur.color === this.meineFarbe ? vorauszuege(this.chess, feld) : [];
     if (figur.color !== this.amZug || (this.modus === 'bot' && figur.color !== this.meineFarbe)) return [];
     return this.chess.moves({ square: feld, verbose: true });
   }
@@ -269,7 +272,7 @@ export class Spiel extends EventTarget {
     if (!this.aktiv || !this.live || this.umwandlungOffen) return this.brett.rejectMove();
     const passende = this.moegliche(from).filter((z) => z.to === to);
     if (!passende.length) return this.brett.rejectMove();
-    if (this.modus === 'online' && this.amZug !== this.meineFarbe) {
+    if (this.wartetAufGegner) {
       this.brett.rejectMove(); // die Figur bleibt stehen, bis der Gegner gezogen hat
       this.setzeVorauszug({ from, to });
       return;
@@ -372,6 +375,7 @@ export class Spiel extends EventTarget {
       this.fuehreAus(alsUci(alle[Math.floor(Math.random() * alle.length)]));
     }
     this.nachZug();
+    this.spieleVorauszug();
   }
 
   // ---------- Ende ----------
@@ -849,6 +853,13 @@ export class Spiel extends EventTarget {
     this.spieleVorauszug();
   }
 
+  /** Schalter in der Spielansicht: aus verwirft auch einen schon gesetzten Vorauszug. */
+  schalteVorauszug(an) {
+    this.vorauszugAn = Boolean(an);
+    if (!this.vorauszugAn) this.vorauszug = null;
+    if (this.modus) this.markiere();
+  }
+
   setzeVorauszug(zug) {
     this.vorauszug = zug;
     this.vorauszugSeit = Date.now();
@@ -857,7 +868,7 @@ export class Spiel extends EventTarget {
 
   spieleVorauszug() {
     const v = this.vorauszug;
-    if (!v || !this.onlineLaeuft || this.amZug !== this.meineFarbe) return;
+    if (!v || !this.aktiv || this.zuschauer || this.amZug !== this.meineFarbe) return;
     this.vorauszug = null;
     const zug = this.chess.moves({ square: v.from, verbose: true }).find((z) => z.to === v.to && (!z.promotion || z.promotion === 'q'));
     if (zug && !this.ende) this.eigenerZug(alsUci(zug));
