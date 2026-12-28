@@ -38,7 +38,7 @@ const NEBENSACHE = new Set(['slide', 'step', 'tick']); // fallen zuerst weg, wen
 const SPERRE = { slide: 0.12, step: 0.09, drop: 0.028, place: 0.02, tick: 0.15, setup: 0.4, end: 0.8 };
 const HALLANTEIL = 0.2;
 // DynamicsCompressor hebt laut Spezifikation den Pegel an (Make-up). Gegenwert für die Einstellungen unten:
-const AUSGLEICH = 0.68;
+const AUSGLEICH = 0.72;
 
 const begrenze = (x, a, b) => Math.min(b, Math.max(a, x));
 const zahl = (x, ersatz) => (typeof x === 'number' && Number.isFinite(x) ? x : ersatz);
@@ -402,8 +402,8 @@ export function createSound({ enabled = true, volume = 1, context = null } = {})
 
     // Figur wird zurückgestellt: zwei gedämpfte Berührungen, kein Fehlerton
     illegal(o) {
-      setzeAuf(o, { staerke: o.staerke * 0.35, pegel: 0.75, hell: 0.55, hoehe: 0.94 });
-      setzeAuf(o, { t: 0.085 + Math.random() * 0.02, staerke: o.staerke * 0.22, pegel: 0.6, hell: 0.5, hoehe: 0.9 });
+      setzeAuf(o, { staerke: o.staerke * 0.5, pegel: 0.85, hell: 0.55, hoehe: 0.94 });
+      setzeAuf(o, { t: 0.085 + Math.random() * 0.02, staerke: o.staerke * 0.32, pegel: 0.7, hell: 0.5, hoehe: 0.9 });
     },
 
     clock(o) { schlag('clock', { t: o.t, pan: o.pan, staerke: o.staerke, hoehe: o.color === 'b' ? 0.97 : 1, pegel: 1 }); },

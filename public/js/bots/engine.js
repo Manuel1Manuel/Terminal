@@ -583,9 +583,8 @@ function see(m) {
     d++;
     seeGain[d] = SEE_VAL[onSq] - seeGain[d - 1];
     onSq = board[f] & 7;
-    if (Math.max(-seeGain[d - 1], seeGain[d]) < 0) break;
   }
-  // letzter Eintrag nur gueltig, wenn der Schlag wirklich moeglich war
+  // rueckwaerts aufloesen: jede Seite darf vor einem Verlustschlag aufhoeren
   while (d > 0) { d--; seeGain[d] = -Math.max(-seeGain[d], seeGain[d + 1]); }
   while (n > 0) { n--; board[seeSq[n]] = seePc[n]; }
   board[to] = origTo;

@@ -141,7 +141,8 @@ export class Physik {
         const b = 1 - (1.4 + 0.5 / (0.25 + w)) * H; k.w.multiplyScalar(Math.max(0, b));
         const glatt = Math.hypot(k.v.x, k.v.z);
         if (glatt > 0.28 && k.achse.y > 0.97 && Math.abs(k.v.y) < 0.05) { if (k.schleif <= 0) this.beiSchleifen?.(k, clamp(glatt / 1.6, 0.1, 1)); k.schleif = 0.3; }
-        if (k.v.lengthSq() < 0.0009 && w < 0.35) { k.ruhe += H; if (k.ruhe > 0.35) { k.wach = false; k.v.set(0, 0, 0); k.w.set(0, 0, 0); } } else k.ruhe = 0;
+        const v2 = k.v.lengthSq();
+        if (v2 < 0.004 && w < 0.9) { k.ruhe += v2 < 0.0009 && w < 0.35 ? H : H * 0.35; if (k.ruhe > 0.4) { k.wach = false; k.v.set(0, 0, 0); k.w.set(0, 0, 0); } } else k.ruhe = 0;
       } else k.ruhe = 0;
       const f = this.kaefig;
       if (f) {

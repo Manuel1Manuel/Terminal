@@ -1,7 +1,8 @@
 import { h, setText, saubererText, neueId } from './dom.js';
-import { figur, zeichen, FIGUR_NAME } from './symbole.js';
+import { zeichen, FIGUR_NAME } from './symbole.js';
+import { figurBild } from './figuren2d.js';
 
-/** Umwandlung: schmale Leiste mit vier Figuren. */
+/** Umwandlung: vier Figuren, in 2D als Spalte direkt am Umwandlungsfeld, sonst als Leiste am unteren Rand. */
 export class Umwandlung {
   constructor(ui) {
     this.ui = ui;
@@ -12,7 +13,12 @@ export class Umwandlung {
 
   frage(farbe) {
     this.fertig(null);
-    this.leiste.replaceChildren(...['q', 'r', 'b', 'n'].map((t) => h('button', { type: 'button', class: 'umwandlung-figur', 'aria-label': FIGUR_NAME[t], on: { click: () => this.fertig(t) } }, figur(t, farbe))));
+    this.leiste.replaceChildren(...['q', 'n', 'r', 'b'].map((t) => {
+      const bild = h('span', { class: 'umwandlung-bild' });
+      bild.style.backgroundImage = figurBild(t, farbe);
+      return h('button', { type: 'button', class: 'umwandlung-figur', 'aria-label': FIGUR_NAME[t], on: { click: () => this.fertig(t) } }, bild);
+    }));
+    this.ui.platziereUmwandlung(this.el);
     this.ui.oeffne(this.el);
     return new Promise((res) => { this.antwort = res; });
   }

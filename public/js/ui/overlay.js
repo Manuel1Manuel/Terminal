@@ -6,6 +6,17 @@ import { Spielansicht } from './spiel.js';
 import { Umwandlung, Rueckfrage, Angebot, Ergebnis } from './dialoge.js';
 
 const VERBINDUNG = { verbunden: '', verbinde: 'Verbinde', getrennt: 'Verbindung getrennt', aus: '' };
+
+let webgl2 = null;
+const hatWebGL2 = () => {
+  if (webgl2 !== null) return webgl2;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    webgl2 = Boolean(gl);
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { webgl2 = false; }
+  return webgl2;
+};
 const istTextfeld = (el) => el instanceof HTMLInputElement && el.type === 'text';
 
 /** Gesamtes Bedien-Overlay. Kennt weder Szene noch Schachregeln noch Netzwerk; Vertrag in docs/ARCHITEKTUR.md. */
@@ -14,6 +25,7 @@ export class Overlay extends EventTarget {
     super();
     this.root = root;
     this.settings = ladeEinstellungen();
+    if (this.settings.view === '3d' && !hatWebGL2()) this.settings.view = '2d';
     this.imSpiel = false;
     this.tastaturModus = false;
     this.offen = []; // Stapel offener Dialoge
@@ -36,11 +48,42 @@ export class Overlay extends EventTarget {
     this.laden = this.#baueLaden();
 
     root.replaceChildren(this.spiel.el, this.menue.el, this.ergebnis.el, this.schleier, this.einstellungen.el, this.umwandlung.el, this.rueckfrage.el, this.kopfstapel, this.laden);
+    /** Quadratischer Platz für das 2D-Brett (Board2D); in 3D ausgeblendet. */
+    this.boardSlot = this.spiel.boardSlot;
+    this.#ordne();
     this.#eingaben();
     this.#bildschirmtastatur();
   }
 
   emit(name, detail = {}) { this.dispatchEvent(new CustomEvent(name, { detail })); }
+
+  /** Ansicht und Zustand als Klassen; in der 2D-Partie sitzen Status und Ergebnis im Seitenbereich. */
+  #ordne() {
+    const zwei = this.settings.view !== '3d';
+    const kl = this.root.classList;
+    kl.toggle('ansicht-2d', zwei);
+    kl.toggle('ansicht-3d', !zwei);
+    kl.toggle('im-spiel', this.imSpiel);
+    document.documentElement.classList.toggle('zeigt-3d', !zwei);
+    if (zwei && this.imSpiel) {
+      if (this.kopfstapel.parentElement !== this.spiel.rechts) this.spiel.rechts.prepend(this.kopfstapel, this.ergebnis.el);
+    } else if (this.kopfstapel.parentElement !== this.root) {
+      this.root.insertBefore(this.ergebnis.el, this.schleier);
+      this.root.insertBefore(this.kopfstapel, this.laden);
+    }
+    this.spiel.zeigeAktiven();
+  }
+
+  /** In 2D legt Board2D Spalte und Zeile (Bildschirmkoordinaten 0..7) am Slot ab. */
+  platziereUmwandlung(el) {
+    const ort = /^([0-7]),([0-7])$/.exec(this.boardSlot.dataset.umwandlung || '');
+    const amFeld = this.settings.view !== '3d' && ort;
+    el.classList.toggle('umwandlung-am-feld', Boolean(amFeld));
+    if (!amFeld) { this.root.insertBefore(el, this.rueckfrage.el); return; }
+    el.style.setProperty('--spalte', ort[1]);
+    el.classList.toggle('umwandlung-von-unten', ort[2] === '7');
+    this.spiel.umwandlungsfeld.append(el);
+  }
 
   // ---- Laden
   #baueLaden() {
@@ -63,7 +106,7 @@ export class Overlay extends EventTarget {
     const st = state && typeof state === 'object' ? state : {};
     this.#raeumeAuf();
     this.imSpiel = false;
-    this.spiel.el.hidden = true;
+    this.#ordne();
     this.#setzeStatus('');
     this.setConnection('aus');
     this.menue.zeigeMeldung(st.message || '');
@@ -92,6 +135,7 @@ export class Overlay extends EventTarget {
     this.menue.zeige('haupt');
     this.laden.hidden = true;
     this.imSpiel = true;
+    this.#ordne();
     this.pgn = '';
     this.#setzeStatus('');
     this.spiel.gegnerDa = true;
@@ -213,10 +257,16 @@ export class Overlay extends EventTarget {
   setSetting(key, value, { silent = false } = {}) {
     if (key === 'playerName') value = saubererText(value, NAME_MAX);
     if (!istGueltig(key, value) || this.settings[key] === value) return;
+    if (key === 'view' && value === '3d' && !hatWebGL2()) {
+      this.einstellungen.setzen('view', '2d');
+      this.toast('3D braucht WebGL 2. Aktualisiere den Browser oder schalte die Hardwarebeschleunigung ein.', 'fehler');
+      return;
+    }
     this.settings[key] = value;
     speichereEinstellungen(this.settings);
     this.einstellungen.setzen(key, value);
     if (key === 'playerName') this.menue.setzeName(value);
+    if (key === 'view') { this.spiel.setzeAnsicht(value); this.#ordne(); }
     if (key === 'camera') this.spiel.setzeKamera(value);
     if (key === 'evalBar') this.spiel.bewertung();
     if (!silent) this.emit('setting', { key, value });
@@ -273,7 +323,7 @@ export class Overlay extends EventTarget {
       // Tippen neben das Mehr-Menü (auch aufs Brett) schließt es.
       if (!this.spiel.mehr.hidden && !this.spiel.mehr.contains(e.target) && !this.spiel.aMehr.contains(e.target)) this.spiel.mehrOffen(false);
       // Tippen aufs Brett beendet die Texteingabe.
-      if (istTextfeld(document.activeElement) && !this.root.contains(e.target)) document.activeElement.blur();
+      if (istTextfeld(document.activeElement) && (!this.root.contains(e.target) || this.boardSlot.contains(e.target))) document.activeElement.blur();
     }, true);
     addEventListener('keydown', (e) => {
       if (e.key === 'Tab') this.tastaturModus = true;

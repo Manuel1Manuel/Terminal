@@ -215,6 +215,13 @@ export class Bedienung {
         // Nicht echt getroffen, aber das Feld angetippt – außer es ist gerade ein legales Ziel
         if (q && this._eigen(q) && !this.zuege.some((m) => m.to === f)) p = q;
       }
+      // Verdeckt eine unbewegliche Figur (z. B. der Königskopf vor dem e-Bauern) eine ziehbare, ist die ziehbare gemeint
+      if (p && !this._legale(p.feld).length) {
+        const vorn = p, h = this._figurBei(ray, (q) => q !== vorn && this._eigen(q), 0);
+        let k = h && this._legale(h.p.feld).length ? h.p : null;
+        if (!k) { const b = this._ebene(ray, 0, _g), f = b && punktZuFeld(b.x, b.z), q = f && this.figuren.felder.get(f); if (q && q !== vorn && this._eigen(q) && this._legale(f).length) k = q; }
+        if (k) p = k;
+      }
       // Knapp daneben, aber auf einem legalen Zielfeld: Zug hat Vorrang vor Umwählen
       if (p && this.auswahl && p.feld !== this.auswahl) {
         const nochmal = this._figurBei(ray, this._eigen, 0);

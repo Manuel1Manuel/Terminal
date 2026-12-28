@@ -33,6 +33,7 @@ html, body {
 }
 body { position: fixed; inset: 0; }
 
+html:not(.zeigt-3d) #szene { display: none; }
 #szene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 #overlay {
@@ -107,7 +108,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .option-flaeche { display: grid; place-items: center; min-height: 46px; padding: 4px 6px; border-radius: 3px; text-align: center; font-size: 16px; line-height: 1.15; }
 .option input:checked + .option-flaeche { background: var(--buchs); color: var(--ebenholz); }
 .raster-sechs, .raster-sieben { font-variant-numeric: tabular-nums lining-nums; }
-.raster-sechs .option-flaeche, .raster-sieben .option-flaeche { white-space: nowrap; padding-inline: 2px; font-size: 15px; }
+.raster-sechs .option-flaeche, .raster-sieben .option-flaeche { white-space: nowrap; padding-inline: 1px; font-size: 14px; }
 .farbe-inhalt { display: flex; align-items: center; gap: 8px; }
 .farbe-inhalt .figur { height: 27px; }
 .farbe-beide { display: flex; }
@@ -132,7 +133,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 
 /* ---- Menü: eine Tuchbahn am linken Rand, das Zimmer bleibt sichtbar */
 .menue {
-  position: absolute; left: 0; top: 0; bottom: 0; width: calc(388px + env(safe-area-inset-left));
+  position: absolute; left: 0; top: 0; bottom: 0; width: calc(412px + env(safe-area-inset-left));
   padding: calc(var(--rand-o) + 14px) 28px calc(var(--rand-u) + 14px + var(--tastatur)) calc(28px + env(safe-area-inset-left));
   background: rgb(var(--tuch) / .93); border-right: 2px solid var(--messing-tief);
   overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
@@ -267,7 +268,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 /* ---- Blätter am rechten Rand */
 .schleier { position: absolute; inset: 0; background: rgb(8 14 11 / .34); z-index: 6; }
 .blatt {
-  position: absolute; right: 0; bottom: 0; top: 0; width: calc(348px + env(safe-area-inset-right));
+  position: fixed; right: 0; bottom: 0; top: 0; width: calc(348px + env(safe-area-inset-right));
   padding: var(--rand-o) calc(18px + env(safe-area-inset-right)) var(--rand-u) 22px;
   background: rgb(var(--tuch) / .96); border-left: 2px solid var(--messing-tief);
   display: flex; flex-direction: column; gap: 14px; z-index: 4;
@@ -307,13 +308,19 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .umwandlung { display: flex; align-items: center; gap: 6px; }
 .umwandlung-reihe { display: flex; gap: 4px; }
 .umwandlung-figur { width: 70px; height: 82px; display: grid; place-items: center; border-radius: 3px; }
-.umwandlung-figur .figur { height: 62px; }
+.umwandlung-bild { width: 66px; height: 66px; background: center / 100% 100% no-repeat; }
 .umwandlung-figur:active { background: var(--tuch-hell); }
 @media (hover: hover) { .umwandlung-figur:hover { background: var(--tuch-hell); } }
 .frage { width: min(380px, calc(100% - 28px)); padding: 18px; }
 .frage-text { font-size: 20px; margin-bottom: 16px; text-align: center; }
 
 .nur-vorlesen { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; font-size: 16px; }
+
+/* ---- Ansichten */
+.ansicht-2d .nur-3d, .ansicht-3d .nur-2d, .ansicht-3d .brettfeld, .ansicht-3d .schild-bild { display: none; }
+#overlay:not(.im-spiel) :is(.spalte-links, .spalte-rechts) { display: none; }
+.ansicht-2d .aktion:has(+ .aktion[aria-label='3D-Ansicht']) { display: none; }
+.gruppe { display: flex; flex-direction: column; gap: 18px; }
 
 /* ---- Großer Bildschirm */
 @media (min-width: 1400px) and (min-height: 760px) and (min-aspect-ratio: 1/1) {
@@ -380,7 +387,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 }
 /* Statuszeile weicht dem Bewertungsbalken aus */
 @media (max-aspect-ratio: 1/1) { .spiel:has(.balken:not([hidden])) ~ .kopfstapel { margin-top: 30px; } }
-@media (min-width: 561px), (min-aspect-ratio: 1/1) { .mehr-schmal { display: none; } }
+@media (min-width: 561px), (min-aspect-ratio: 1/1) { .mehr-schmal, .ansicht-2d .mehr-remis { display: none; } }
 
 /* Handy hochkant: Remis und Aufgeben liegen unter Mehr, Beschriftung bleibt */
 @media (max-width: 560px) and (max-aspect-ratio: 1/1) {
@@ -407,7 +414,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
   .zuege { max-height: none; }
   .mehr { margin-bottom: 0; }
   .mehr-zeile { min-height: 44px; }
-  .zug { font-size: 15px; padding: 0 5px; }
+  .zug { font-size: 14px; padding: 0 4px; }
   .zug-nummer { width: 28px; padding-right: 5px; }
   .menue { width: calc(424px + env(safe-area-inset-left)); padding-block: calc(var(--rand-o) + 8px) calc(var(--rand-u) + 8px + var(--tastatur)); }
   .sicht { gap: 14px; }
@@ -416,7 +423,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
   .bot-info { min-height: 76px; }
   .sicht > .knopf-haupt:last-child { position: sticky; bottom: 0; flex: none; box-shadow: 0 0 0 8px rgb(var(--tuch)); }
   .umwandlung-figur { width: 60px; height: 66px; }
-  .umwandlung-figur .figur { height: 50px; }
+  .umwandlung-bild { width: 54px; height: 54px; }
   .blatt { width: calc(330px + env(safe-area-inset-right)); gap: 8px; }
   .ergebnis { max-height: 100%; }
   .ergebnis-titel { font-size: 28px !important; }
@@ -432,4 +439,160 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 }
 @media (prefers-contrast: more) {
   .schild, .zugfeld, .aktionen, .hinweis, .menue, .blatt { background-color: rgb(var(--tuch)); }
+}
+
+/* ==== 2D-Ansicht: Brett als Mittelpunkt, Spielerzeilen darüber und darunter, Seitenbereich daneben ==== */
+.ansicht-2d {
+  --zeile: 52px; --abstand: 8px; --spalt: 20px; --seite-min: 296px; --seite-max: 400px; --balken: 22px;
+  --brett: min(100dvh - var(--rand-o) - var(--rand-u) - 2 * var(--zeile) - 2 * var(--abstand),
+    100vw - var(--rand-l) - var(--rand-r) - var(--spalt) - var(--seite-min) - var(--balken));
+  background: #16231d;
+}
+.ansicht-2d .spiel {
+  display: grid; justify-content: center; align-content: center; padding: var(--rand-o) var(--rand-r) var(--rand-u) var(--rand-l);
+  grid-template: 'x oben seite' var(--zeile) 'balken brett seite' calc(var(--brett)) 'y unten seite' var(--zeile) / auto calc(var(--brett)) minmax(var(--seite-min), var(--seite-max));
+  row-gap: var(--abstand);
+}
+.ansicht-2d .spalte-links { display: contents; }
+.ansicht-2d .brettfeld { grid-area: brett; position: relative; width: calc(var(--brett)); height: calc(var(--brett)); }
+.board-slot { width: 100%; height: 100%; display: grid; place-items: center; }
+
+/* Menü: Brett steht daneben */
+.ansicht-2d:not(.im-spiel) {
+  --brett: min(100dvh - 2 * var(--rand-o) - 24px, 100vw - 412px - env(safe-area-inset-left) - var(--rand-r) - 48px);
+}
+.ansicht-2d:not(.im-spiel) .spiel { display: grid; grid-template: 'brett' calc(var(--brett)) / calc(var(--brett)); padding: 0 0 0 calc(412px + env(safe-area-inset-left)); }
+.ansicht-2d .menue { background: #1f3029; }
+.ansicht-2d :is(.blatt-einstellungen) { background: #1f3029; }
+
+/* Spielerzeile */
+.ansicht-2d :is(.schild, .schild-unten) { flex-direction: row; align-items: center; gap: 10px; min-height: 0; background: none; box-shadow: none; border-radius: 0; }
+.ansicht-2d .schild-oben { grid-area: oben; }
+.ansicht-2d .schild-unten { grid-area: unten; margin: 0 !important; }
+.schild-bild { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 3px; font-size: 22px; line-height: 1; background: #e8e3d4; color: #2a1e15; }
+.schild[data-farbe='b'] .schild-bild { background: #2a211b; color: #e8e3d4; box-shadow: inset 0 0 0 1px rgb(239 230 208 / .4); }
+.ansicht-2d .schild-text { flex: 1 1 0; padding: 0; }
+.ansicht-2d .beute-zeile { min-height: 19px; margin-top: 1px; }
+.ansicht-2d .beute .figur { height: 18px; }
+.ansicht-2d .uhr { min-width: 124px; height: 44px; font-size: 30px; padding: 0 12px; gap: 8px; background: #0e1713; color: #b9b2a0; }
+.ansicht-2d .uhr.laeuft { background: var(--buchs); color: var(--ebenholz); }
+.ansicht-2d .uhr.knapp { color: var(--rot-hell); }
+.ansicht-2d .uhr.laeuft.knapp { background: var(--rot); color: #fff; }
+.ansicht-2d .schild-dran .schild-bild { outline: 2px solid var(--messing); outline-offset: 1px; }
+
+.ansicht-2d .balken { grid-area: balken; order: 0; width: var(--balken); height: auto; flex-direction: column; align-items: flex-start; gap: 3px; margin: 0; }
+.ansicht-2d .balken-bahn { flex: 1 1 0; width: 14px; height: auto; max-height: none; }
+.ansicht-2d .balken-zahl { display: none; }
+
+/* Seitenbereich */
+.ansicht-2d .spalte-rechts { grid-area: seite; position: relative; right: auto; bottom: auto; width: auto; max-height: none; min-height: 0; margin-left: var(--spalt); gap: 0; background: #1f3029; border-radius: 4px; overflow: hidden; }
+.ansicht-2d .spalte-rechts .kopfstapel { position: relative; inset: auto; flex: none; margin: 0 !important; min-height: 44px; padding: 6px 12px; justify-content: center; border-bottom: 1px solid var(--linie); }
+.ansicht-2d .spalte-rechts .hinweis { background: none; padding: 0; }
+.ansicht-2d .spalte-rechts .hinweis-verbindung:not([hidden]) + .hinweis { display: none; }
+.ansicht-2d .spalte-rechts .hinweis-verbindung[data-stand='getrennt'] { padding: 5px 12px; background: var(--rot); }
+.ansicht-2d .spalte-rechts .toasts { position: absolute; left: 0; right: 0; top: 0; }
+.ansicht-2d .spalte-rechts .toast { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 0; background: #35503f; }
+.ansicht-2d .spalte-rechts .toast + .toast { margin-top: -8px; }
+.ansicht-2d .spalte-rechts .toast-fehler { background: var(--rot); }
+.ansicht-2d .angebot { width: 100%; padding: 8px 0 4px; background: none; border: 0; }
+.ansicht-2d .zugfeld { flex: 1 1 0; background: none; border-radius: 0; box-shadow: none; }
+.ansicht-2d .zugfeld-leer { display: flex; }
+.ansicht-2d .zuege { flex: 1 1 0; max-height: none; padding: 6px; }
+.ansicht-2d .zug-paar:nth-child(even) { background: rgb(239 230 208 / .05); }
+.ansicht-2d .blaettern { border-block: 1px solid var(--linie); }
+.ansicht-2d .aktionen { background: none; border-radius: 0; padding: 4px; }
+.ansicht-2d .mehr { bottom: 0; margin-bottom: 125px; background: #2a4137; }
+.ansicht-2d .knopf-ergebnis { margin: 10px 12px; flex: none; }
+.ansicht-2d .mit-chat .zugfeld { display: none; }
+.ansicht-2d .chat { position: relative; inset: auto; width: auto; flex: 1 1 0; min-height: 0; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--linie); background: none; gap: 8px; animation: none; }
+.ansicht-2d .chat .blatt-kopf h2 { font-size: 20px; }
+.ansicht-2d.im-spiel .ergebnis { position: relative; inset: auto; width: auto; flex: none; padding: 10px 16px 14px; border: 0; border-bottom: 1px solid var(--linie); background: #2a4137; max-height: none; animation: none; }
+.ansicht-2d.hat-ergebnis .spalte-rechts { visibility: visible; }
+.ansicht-2d .schleier { background: rgb(8 14 11 / .22); }
+
+/* Rückfrage liegt im Seitenbereich, Umwandlung am Feld */
+.ansicht-2d.im-spiel .frage { left: auto; transform: none; right: max(var(--rand-r), calc((100vw - var(--brett) - var(--spalt) - var(--seite-max) - 0px) / 2)); width: var(--seite-min); }
+.umwandlungsfeld { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+#overlay .umwandlung-am-feld { left: calc(var(--spalte) * 12.5%); top: 0; bottom: auto; transform: none; width: 12.5%; min-width: 52px; padding: 0; border: 0; flex-direction: column; gap: 0; background: #f7f1e2; box-shadow: 0 6px 22px rgb(0 0 0 / .5); }
+#overlay .umwandlung-am-feld.umwandlung-von-unten { top: auto; bottom: 0; flex-direction: column-reverse; }
+#overlay .umwandlung-am-feld[style*='--spalte: 7'] { left: auto; right: 0; }
+.umwandlung-am-feld .umwandlung-reihe { flex-direction: column; gap: 0; width: 100%; }
+.umwandlung-von-unten .umwandlung-reihe { flex-direction: column-reverse; }
+.umwandlung-am-feld .umwandlung-figur { width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; }
+.umwandlung-am-feld .umwandlung-bild { width: 92%; height: 92%; }
+.umwandlung-am-feld .umwandlung-figur:active { background: #e3c878; }
+@media (hover: hover) { .umwandlung-am-feld .umwandlung-figur:hover { background: #ecd694; } }
+.umwandlung-am-feld .knopf-leise { width: 100%; color: #33251a; background: #ddd4bd; border-radius: 0; }
+.im-spiel:has(.umwandlung-am-feld:not([hidden])) .spiel { z-index: 7; }
+.im-spiel:has(.umwandlung-am-feld:not([hidden])) .schleier { background: none; }
+
+@media (min-width: 1400px) and (min-height: 760px) and (min-aspect-ratio: 1/1) {
+  .ansicht-2d { --zeile: 60px; --seite-max: 420px; --spalt: 28px; }
+  .ansicht-2d:not(.im-spiel) { --brett: min(100dvh - 96px, 100vw - 440px - 96px); }
+  .ansicht-2d:not(.im-spiel) .spiel { padding-left: 440px; }
+  .schild-bild { width: 48px; height: 48px; }
+  .ansicht-2d .uhr { height: 48px; font-size: 34px; min-width: 140px; }
+}
+
+/* 2D hochkant: Brett über die volle Breite, darunter Zugzeile und Aktionen */
+@media (max-aspect-ratio: 1/1) {
+  .ansicht-2d {
+    --rand-l: env(safe-area-inset-left, 0px); --rand-r: env(safe-area-inset-right, 0px); --abstand: 4px;
+    --brett: min(100vw - var(--rand-l) - var(--rand-r), 100dvh - var(--rand-o) - var(--rand-u) - 2 * var(--zeile) - 180px);
+  }
+  .ansicht-2d.im-spiel .spiel {
+    grid-template: 'oben' var(--zeile) 'balken' auto 'brett' calc(var(--brett)) 'unten' var(--zeile) 'seite' auto / 100%;
+    align-content: center; justify-items: center;
+  }
+  .ansicht-2d .schild { width: calc(var(--brett)); padding: 0 10px; }
+  .ansicht-2d .spalte-rechts { width: calc(var(--brett)); margin: 0; background: none; overflow: visible; }
+  .ansicht-2d .spalte-rechts .kopfstapel { min-height: 40px; padding: 4px 10px; border: 0; }
+  .ansicht-2d .zugfeld { flex: none; background: #1f3029; }
+  .ansicht-2d .zuege { padding: 0 4px; }
+  .ansicht-2d .zug-paar:nth-child(even) { background: none; }
+  .ansicht-2d .blaettern { border-block: 0; }
+  .ansicht-2d .mehr { margin-bottom: 66px; right: 8px; }
+  .ansicht-2d .balken { width: calc(var(--brett)); height: 8px; flex-direction: row; }
+  .ansicht-2d .balken-bahn { width: auto; height: 8px; border-radius: 0; }
+  .ansicht-2d .angebot { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: 12px; background: #2a4137; }
+  .ansicht-2d .mit-chat .zugfeld { display: flex; }
+  .ansicht-2d .chat {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; background: #1f3029; border: 0; border-top: 1px solid var(--linie);
+    padding: 6px max(12px, calc(50vw - var(--brett) / 2 + 12px)) calc(var(--rand-u) + 4px + var(--tastatur));
+    height: max(250px, calc((100dvh - var(--brett)) / 2 - 2px));
+  }
+  .ansicht-2d.tastatur-offen .chat { height: calc(var(--tastatur) + 230px); }
+  .ansicht-2d.im-spiel .ergebnis { position: absolute; left: 0; right: 0; bottom: auto; top: 0; z-index: 3; }
+  .ansicht-2d.im-spiel .frage { left: 50%; right: auto; transform: translateX(-50%); bottom: var(--rand-u); width: min(380px, calc(100% - 20px)); }
+  .ansicht-2d:not(.im-spiel) { --brett: min(100vw - 20px, 56dvh); }
+  .ansicht-2d:not(.im-spiel) .spiel { padding: calc(var(--rand-o) + 6px) 0 0; align-content: start; }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 700px) {
+  .ansicht-2d { --zeile: 62px; --rand-l: 18px; --rand-r: 18px; }
+  .ansicht-2d .schild { padding: 0; }
+}
+
+/* 2D auf dem Handy quer: Spielerzeilen wandern in den Seitenbereich, das Brett nutzt die ganze Höhe */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .ansicht-2d { --zeile: 46px; --seite-min: 270px; --seite-max: 380px; --spalt: 14px; --abstand: 4px; --brett: min(100dvh - var(--rand-o) - var(--rand-u), 100vw - var(--rand-l) - var(--rand-r) - var(--seite-min) - var(--balken)); }
+  .ansicht-2d.im-spiel .spiel { grid-template: 'balken brett oben' var(--zeile) 'balken brett seite' calc(var(--brett) - 2 * var(--zeile) - 2 * var(--abstand)) 'balken brett unten' var(--zeile) / auto calc(var(--brett)) minmax(var(--seite-min), var(--seite-max)); }
+  .ansicht-2d :is(.schild, .schild-unten) { margin-left: var(--spalt) !important; }
+  .schild-bild { width: 36px; height: 36px; font-size: 19px; }
+  .ansicht-2d .uhr { height: 40px; font-size: 26px; min-width: 104px; padding: 0 9px; }
+  .ansicht-2d .spalte-rechts .kopfstapel { min-height: 32px; padding: 2px 10px; }
+  .ansicht-2d .spalte-rechts .toast { min-height: 32px; padding: 5px 10px; }
+  .ansicht-2d .aktionen { display: flex; padding: 0; }
+  .ansicht-2d .aktion { flex: 1 1 0; min-width: 0; }
+  .ansicht-2d .aktion-breit { display: none; }
+  .ansicht-2d :is(.mehr-schmal, .mehr-remis) { display: flex; }
+  .ansicht-2d .mehr { position: absolute; margin-bottom: 0; bottom: 46px; max-height: calc(100% - 46px); overflow-y: auto; }
+  .ansicht-2d .zuege { padding: 0 4px; }
+  .ansicht-2d .angebot { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: 10px 12px; background: #2a4137; }
+  .ansicht-2d.im-spiel .ergebnis { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 3; padding: 4px 12px; border: 0; }
+  .ansicht-2d.im-spiel .ergebnis .blatt-inhalt { gap: 7px; }
+  .ansicht-2d.im-spiel .ergebnis .knopf { min-height: 44px; }
+  .ansicht-2d .chat { padding: 0 10px 6px; }
+  .ansicht-2d.tastatur-offen .chat { position: fixed; left: 0; right: 0; bottom: 0; top: 0; z-index: 9; background: #1f3029; padding: var(--rand-o) calc(var(--rand-r) + 6px) calc(var(--tastatur) + 6px) calc(var(--rand-l) + 6px); }
+  .ansicht-2d:not(.im-spiel) { --brett: min(100dvh - 20px, 100vw - 424px - env(safe-area-inset-left) - var(--rand-r) - 24px); }
+  .ansicht-2d:not(.im-spiel) .spiel { padding-left: calc(424px + env(safe-area-inset-left)); }
 }

@@ -63,9 +63,9 @@ test('Farbsymmetrie der Bewertung', () => {
 test('Schlagabtausch (SEE)', () => {
   const cases = [
     ['1k1r4/1pp4p/p7/4p3/8/P5P1/1PP4P/2K1R3 w - - 0 1', 'e1e5', 100],
-    ['1k1r3q/1ppn3p/p4b2/4p3/8/P2N2P1/1PP1R1BP/2K1Q3 w - - 0 1', 'd3e5', 100 - 325],
+    ['1k1r3q/1ppn3p/p4b2/4p3/8/P2N2P1/1PP1R1BP/2K1Q3 w - - 0 1', 'd3e5', 100 - 300],
     ['4k3/8/8/3p4/8/8/8/3QK3 w - - 0 1', 'd1d5', 100],
-    ['4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1', 'd1d5', 100 - 975],
+    ['4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1', 'd1d5', 100 - 900],
     ['4k3/8/8/3r4/8/2N5/8/4K3 w - - 0 1', 'c3d5', 500],
   ];
   for (const [fen, u, v] of cases) { E.setFen(fen); assert.equal(E.seeUci(u), v, fen); assert.ok(E.selfCheck()); }
@@ -76,15 +76,12 @@ function think(fen, limits) { E.setFen(fen); E.clearTables(); E.setStyle(); retu
 test('Mattaufgaben', () => {
   const mates = [
     ['6k1/5ppp/8/8/8/8/8/K3R3 w - - 0 1', 1],
-    ['7k/5ppp/8/8/8/8/r4PPP/1r4K1 w - - 0 1', null],
-    ['kbK5/pp6/1P6/8/8/8/8/R7 w - - 0 1', 2],
+    ['7k/8/5K2/8/8/8/8/6R1 w - - 0 1', 2],
     ['r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', 1],
     ['r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1', 2],
-    ['8/8/8/8/8/3k4/3q4/3K4 w - - 0 1', null],
     ['1k6/8/1K6/8/8/8/8/7R w - - 0 1', 1],
   ];
   for (const [fen, n] of mates) {
-    if (n === null) continue;
     const r = think(fen, { depth: 10, hardMs: 4000 });
     assert.equal(E.scoreToMate(r.score), n, fen + ' -> ' + r.pv.join(' '));
     // die gemeldete Variante muss tatsaechlich matt setzen

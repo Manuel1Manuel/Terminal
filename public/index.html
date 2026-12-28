@@ -16,6 +16,7 @@
 <link rel="icon" href="/css/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/css/icon-180.png">
 <link rel="stylesheet" href="/css/overlay.css">
+<link rel="stylesheet" href="/css/board2d.css">
 <script type="importmap">
 {
   "imports": {
@@ -27,7 +28,7 @@
 </script>
 </head>
 <body>
-<canvas id="szene" aria-label="Schachbrett"></canvas>
+<canvas id="szene" aria-hidden="true"></canvas>
 <div id="overlay">
   <div class="laden"><div class="laden-titel">Schach am Kamin</div></div>
 </div>
@@ -46,22 +47,10 @@ const melde = (titel, text) => {
   document.getElementById('overlay').hidden = true;
   el.hidden = false;
 };
-const hatWebGL2 = () => {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    if (!gl) return false;
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return true;
-  } catch { return false; }
-};
-if (!hatWebGL2()) {
-  melde('3D-Grafik nicht verfügbar', 'Dieser Browser stellt kein WebGL 2 bereit. Aktualisiere Browser oder Betriebssystem (iPad und iPhone ab iOS 15) und schalte die Hardwarebeschleunigung ein.');
-} else {
-  import('/js/main.js').catch((fehler) => {
-    console.error(fehler);
-    melde('Das Spiel wurde nicht geladen', 'Prüfe die Internetverbindung und lade die Seite neu.');
-  });
-}
+import('/js/main.js').catch((fehler) => {
+  console.error(fehler);
+  melde('Das Spiel wurde nicht geladen', 'Prüfe die Internetverbindung und lade die Seite neu.');
+});
 </script>
 </body>
 </html>

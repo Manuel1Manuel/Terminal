@@ -10,6 +10,7 @@ const jahreszeitJetzt = () => {
 };
 
 const PRUEFER = {
+  view: (v) => ['2d', '3d'].includes(v),
   quality: (v) => ['auto', 'low', 'medium', 'high'].includes(v),
   sound: (v) => typeof v === 'boolean',
   season: (v) => [1, 2, 3, 4].includes(v),
@@ -19,7 +20,7 @@ const PRUEFER = {
 };
 
 export function ladeEinstellungen() {
-  const werte = { quality: 'auto', sound: true, season: jahreszeitJetzt(), camera: 'sitz', evalBar: false, playerName: '' };
+  const werte = { view: '2d', quality: 'auto', sound: true, season: jahreszeitJetzt(), camera: 'sitz', evalBar: false, playerName: '' };
   try {
     const roh = JSON.parse(localStorage.getItem(SCHLUESSEL) || '{}');
     for (const k of Object.keys(werte)) if (roh && PRUEFER[k](roh[k])) werte[k] = roh[k];
@@ -39,6 +40,8 @@ export class EinstellungenBlatt {
     const w = ui.settings;
     const setze = (key) => (value) => ui.setSetting(key, value);
     this.felder = {
+      view: auswahl({ titel: 'Ansicht', wert: w.view, onChange: setze('view'), optionen: [
+        { wert: '2d', text: '2D' }, { wert: '3d', text: '3D' }] }),
       camera: auswahl({ titel: 'Kamera', wert: w.camera, onChange: setze('camera'), optionen: [
         { wert: 'sitz', text: 'Am Tisch' }, { wert: 'oben', text: 'Von oben' }, { wert: 'frei', text: 'Frei' }] }),
       season: auswahl({ titel: 'Jahreszeit', wert: w.season, onChange: setze('season'), optionen: [
@@ -60,7 +63,8 @@ export class EinstellungenBlatt {
       h('header', { class: 'blatt-kopf' }, h('h2', { id: titel }, 'Einstellungen'),
         h('button', { type: 'button', class: 'knopf-leise', 'aria-label': 'Schließen', on: { click: () => ui.schliesseBlatt(this.el) } }, zeichen('schliessen'))),
       h('div', { class: 'blatt-inhalt' },
-        this.name.el, this.felder.camera.el, this.felder.season.el, this.felder.quality.el,
+        this.name.el, this.felder.view.el,
+        h('div', { class: 'nur-3d gruppe' }, this.felder.camera.el, this.felder.season.el, this.felder.quality.el),
         schalter('sound', 'Ton'), schalter('evalBar', 'Bewertungsbalken')));
   }
 
