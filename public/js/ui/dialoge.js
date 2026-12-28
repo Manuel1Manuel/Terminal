@@ -9,10 +9,18 @@ export class Umwandlung {
     this.leiste = h('div', { class: 'umwandlung-reihe' });
     this.el = h('section', { class: 'leiste umwandlung', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Umwandlung', tabindex: '-1', hidden: true },
       this.leiste, h('button', { type: 'button', class: 'knopf-leise', 'aria-label': 'Abbrechen', on: { click: () => this.fertig(null) } }, zeichen('schliessen')));
+    // Auf Touch folgt dem Antippen des Umwandlungsfelds noch ein 'click', der sonst sofort die Figur unter dem Finger wählt.
+    // Klicks zählen erst, wenn die Berührung nach dem Öffnen begonnen hat (detail 0 = Tastatur).
+    this.neuGedrueckt = true;
+    addEventListener('pointerdown', () => { this.neuGedrueckt = true; }, true);
+    addEventListener('click', (e) => {
+      if (this.antwort && !this.neuGedrueckt && e.detail !== 0) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
   }
 
   frage(farbe) {
     this.fertig(null);
+    this.neuGedrueckt = false;
     this.leiste.replaceChildren(...['q', 'n', 'r', 'b'].map((t) => {
       const bild = h('span', { class: 'umwandlung-bild' });
       bild.style.backgroundImage = figurBild(t, farbe);

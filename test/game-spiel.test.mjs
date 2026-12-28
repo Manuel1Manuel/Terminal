@@ -300,7 +300,7 @@ test('Vorauszug gegen Bot: gesetzt, während der Bot denkt, danach ausgeführt; 
   await spiel.starteBot({ botId: 'x', color: 'w', time: null });
   await ziehe('e2', 'e4');
   await ziehe('g1', 'f3'); // Bot denkt noch
-  assert.deepEqual(spiel.vorauszug, { from: 'g1', to: 'f3' });
+  assert.deepEqual(spiel.vorauszug, { from: 'g1', to: 'f3', promotion: undefined });
   await bis(() => spiel.zuege.length >= 3);
   assert.equal(spiel.zuege[2].san, 'Nf3');
   assert.equal(spiel.vorauszug, null);
@@ -316,4 +316,43 @@ test('Vorauszug gegen Bot: gesetzt, während der Bot denkt, danach ausgeführt; 
   assert.equal(spiel.zuege.length, 4);
   assert.deepEqual(stage.letzter('setInteractive')[1].colors, ['w']);
   spiel.dispose();
+});
+
+/** Weiß schlägt sich mit dem h-Bauern bis g7 durch; danach darf er auf h8 umwandeln. */
+async function bisVorUmwandlung(umwandlung) {
+  const a = aufbau({ botZuege: ['g7g6', 'g8f6', 'f6g8', 'a7a6', 'b7b6'] });
+  await a.spiel.starteBot({ botId: 'x', color: 'w', time: null });
+  for (const [von, nach, n] of [['h2', 'h4', 2], ['h4', 'h5', 4], ['h5', 'g6', 6]]) {
+    await a.ziehe(von, nach);
+    await bis(() => a.spiel.zuege.length === n);
+  }
+  await a.ziehe('g6', 'g7');
+  assert.equal(a.spiel.zuege.length, 7);
+  a.overlay.askPromotion = umwandlung;
+  return a;
+}
+
+test('Vorauszug mit Umwandlung: gewählte Figur wird gespielt', async () => {
+  const a = await bisVorUmwandlung(async () => 'n');
+  await a.ziehe('g7', 'h8');
+  assert.deepEqual(a.spiel.vorauszug, { from: 'g7', to: 'h8', promotion: 'n' });
+  await bis(() => a.spiel.zuege.length >= 9);
+  assert.equal(a.spiel.zuege[8].san, 'gxh8=N');
+  a.spiel.dispose();
+});
+
+test('Vorauszug mit Umwandlung: Auswahl erst nach dem Gegnerzug, und Abbruch', async () => {
+  let waehle;
+  const a = await bisVorUmwandlung(() => new Promise((r) => { waehle = r; }));
+  await a.ziehe('g7', 'h8');
+  await bis(() => a.spiel.zuege.length === 8);
+  waehle('r');
+  await bis(() => a.spiel.zuege.length >= 9);
+  assert.equal(a.spiel.zuege[8].san, 'gxh8=R');
+  a.spiel.dispose();
+
+  const c = await bisVorUmwandlung(async () => null);
+  await c.ziehe('g7', 'h8');
+  assert.equal(c.spiel.vorauszug, null);
+  c.spiel.dispose();
 });

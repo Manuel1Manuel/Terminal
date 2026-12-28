@@ -48,6 +48,7 @@ void main() {
   m *= mix(0.8, 2.1, dunkel);
   // Rotes Licht dämpft Grün/Blau, damit es auch auf hellem Ahorn rot wirkt
   vec3 daempf = 1.0 - a.b * innen * vec3(0.0, 0.5, 0.6) * exp(-r * r * 5.0) - b.b * (saum + flaeche * 0.4) * vec3(0.28, 0.1, 0.0) - a.a * saum * vec3(0.3, 0.0, 0.1) - b.r * punkt * vec3(0.0, 0.03, 0.12)
+    - (1.0 - dunkel) * innen * (a.g * vec3(0.05, 0.13, 0.5) + a.r * (0.3 + saum) * vec3(0.0, 0.1, 0.45)) // Bernsteinton auf hellem Holz
     - (1.0 - dunkel) * (b.r * smoothstep(0.05, 0.0, abs(r - 0.15)) + b.g * smoothstep(0.03, 0.0, abs(r - 0.37)) + b.a * smoothstep(0.05, 0.0, abs(rand - 0.09))) * 0.3; // feine Schattenfuge auf hellem Holz
   vec3 f = max((1.0 + m) * daempf, 0.0);
   if (uDirekt > 0.5) f = pow(f, vec3(0.4545));

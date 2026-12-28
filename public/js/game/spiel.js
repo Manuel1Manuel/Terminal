@@ -239,7 +239,7 @@ export class Spiel extends EventTarget {
       lastMove: letzter ? { from: letzter.from, to: letzter.to } : null,
       check: schachFeld(this.fenBei(ply)),
       hint: this.tipp && this.tipp.ply === ply ? { from: this.tipp.from, to: this.tipp.to } : null,
-      premove: eigene ? this.vorauszug : null,
+      premove: eigene && this.vorauszug ? { from: this.vorauszug.from, to: this.vorauszug.to } : null,
     });
     this.setzeBedienung();
   }
@@ -274,23 +274,34 @@ export class Spiel extends EventTarget {
     if (!passende.length) return this.brett.rejectMove();
     if (this.wartetAufGegner) {
       this.brett.rejectMove(); // die Figur bleibt stehen, bis der Gegner gezogen hat
-      this.setzeVorauszug({ from, to });
+      const figur = this.chess.get(from);
+      const umwandeln = figur?.type === 'p' && (to[1] === '8' || to[1] === '1');
+      const { lauf } = this;
+      const promotion = umwandeln ? await this.frageUmwandlung() : undefined;
+      if (lauf !== this.lauf || !this.aktiv || !this.live || !this.vorauszugAn || (umwandeln && !promotion)) return;
+      this.setzeVorauszug({ from, to, promotion });
+      this.spieleVorauszug(); // der Gegner kann gezogen haben, während die Auswahl offen war
       return;
     }
     let promotion;
     if (passende[0].promotion) {
       const { lauf } = this;
       const ply = this.zuege.length;
-      this.umwandlungOffen = true;
-      try {
-        promotion = await this.overlay.askPromotion(this.amZug);
-      } finally {
-        if (lauf === this.lauf) this.umwandlungOffen = false;
-      }
+      promotion = await this.frageUmwandlung();
       if (lauf !== this.lauf) return;
       if (!promotion || !this.aktiv || !this.live || ply !== this.zuege.length) return this.brett.rejectMove();
     }
     this.eigenerZug(from + to + (promotion ?? ''));
+  }
+
+  async frageUmwandlung() {
+    const { lauf } = this;
+    this.umwandlungOffen = true;
+    try {
+      return await this.overlay.askPromotion(this.meineFarbe ?? this.amZug);
+    } finally {
+      if (lauf === this.lauf) this.umwandlungOffen = false;
+    }
   }
 
   eigenerZug(uci) {
@@ -870,7 +881,7 @@ export class Spiel extends EventTarget {
     const v = this.vorauszug;
     if (!v || !this.aktiv || this.zuschauer || this.amZug !== this.meineFarbe) return;
     this.vorauszug = null;
-    const zug = this.chess.moves({ square: v.from, verbose: true }).find((z) => z.to === v.to && (!z.promotion || z.promotion === 'q'));
+    const zug = this.chess.moves({ square: v.from, verbose: true }).find((z) => z.to === v.to && (!z.promotion || z.promotion === (v.promotion ?? 'q')));
     if (zug && !this.ende) this.eigenerZug(alsUci(zug));
     else this.markiere();
   }
