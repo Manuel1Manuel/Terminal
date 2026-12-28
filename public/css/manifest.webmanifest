@@ -1,0 +1,17 @@
+{
+  "name": "Schach am Kamin",
+  "short_name": "Schach",
+  "lang": "de",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2f2d2a",
+  "theme_color": "#2f2d2a",
+  "icons": [
+    { "src": "/css/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/css/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/css/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
