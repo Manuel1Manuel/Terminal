@@ -13,6 +13,7 @@ Importmap in `index.html`: `three` -> `/vendor/three/three.module.js`, `three/ad
 | G3 Bühne/Kamera/Interaktion | `public/js/gfx/stage.js`, `public/js/gfx/stage-*.js` |
 | B Bots | `public/js/bots/*`, `test/bots*.mjs` |
 | O Overlay | `public/index.html`, `public/css/*`, `public/js/ui/*` |
+| S Sound | `public/js/audio/*`, `public/sounds/*`, `test/audio*.mjs` |
 | F Funktionen/Online | `worker/*`, `wrangler.toml`, `public/js/net/*`, `public/js/game/*`, `public/js/main.js`, `README.md`, `test/game*.mjs`, `test/online*.mjs` |
 
 ## Maße und Koordinaten
@@ -99,6 +100,30 @@ export class Overlay extends EventTarget {
 Overlay kennt weder Three.js noch Schachregeln noch Netzwerk.
 
 ## F: Online-Protokoll, Spiellogik, main.js
-- Cloudflare Worker `schach-online` (NICHT `terminal`), Durable Objects mit `new_sqlite_classes` (Gratis-Tarif), WebSocket Hibernation.
+- Cloudflare Worker `terminal` (Vorgabe des Nutzers: Adresse bleibt https://terminal.hagermax.workers.dev/), Durable Objects mit `new_sqlite_classes` (Gratis-Tarif), WebSocket Hibernation.
 - `GameRoom` (ein Objekt je Partie) ist autoritativ: prüft Züge mit chess.js, führt die Uhr (Alarm für Zeitüberschreitung), Aufgabe, Remis, Revanche, Chat, Wiederverbindung per geheimem Spieler-Token, Zuschauer. `Matchmaker` (ein Objekt je Zeitkontrolle) paart Schnellpartien.
 - `public/js/main.js` ist der Einstiegspunkt und verbindet Stage, Overlay, Bots, Netz, Ton. `?raum=CODE` tritt direkt bei.
+
+## S: public/js/audio/sound.js (ersetzt public/js/game/sound.js)
+```js
+export function createSound({ enabled = true, volume = 1 } = {})
+// -> { unlock() (in der ersten Nutzergeste aufrufen, iOS), preload() -> Promise, setEnabled(bool), setVolume(0..1),
+//      play(kind, { strength = 1, pan = 0, piece, color, delay = 0 } = {}), suspend(), resume(), dispose() }
+```
+KEINE Musik, keine Melodien, keine Fanfaren: nur natürliche Geräusche.
+`kind`: 'pick' Figur anheben | 'place' aufsetzen/ziehen | 'slide' über Holz schieben | 'capture' schlagen | 'castle' Rochade (zwei Figuren) |
+'promote' Umwandlung (Bauer weg, neue Figur aufgesetzt) | 'check' Schach | 'topple' König fällt um | 'drop' Figur fällt auf Tisch/Boden |
+'illegal' Zug abgewiesen | 'clock' Drücker der Schachuhr | 'tick' Ticken bei knapper Zeit | 'step' Schritt im Raum | 'setup' Figuren aufstellen | 'end' Partieende | 'ui' Knopf.
+Unbekannte kinds werden still ignoriert. play() vor unlock() tut nichts und wirft nie.
+Stage sendet 'sound' {kind, strength, pan?, piece?, color?} für alles, was in der 3D-Szene passiert (pick, place, slide, capture, castle, promote, topple, drop, illegal, step, setup).
+main.js reicht diese Ereignisse an play() weiter und löst selbst NUR check, clock, tick, end, ui aus. So klingt nichts doppelt.
+
+## 2D-Ansicht (Vorgabe des Nutzers: STANDARDANSICHT ist ein flaches 2D-Brett senkrecht von oben)
+- `public/js/ui/board2d.js` (Agent O): `export class Board2D extends EventTarget` mit `static async create({ container, quality, onProgress })`
+  und derselben Schnittstelle wie `Stage` (gleiche Methoden, gleiche Events 'move' | 'select' | 'sound', gleiches playMove/rejectMove/undoMove-Verhalten).
+  Reine 3D-Methoden (setSeason, setCameraMode, setClock, toppleKing, resetPieces) existieren und tun nichts bzw. das 2D-Sinnvolle. Kein Three.js.
+- Overlay stellt `overlay.boardSlot` (HTMLElement, quadratisch, immer vollständig sichtbar) bereit; Board2D wird dort eingehängt.
+  In der 3D-Ansicht ist der Slot leer/unsichtbar und durchlässig für Berührungen.
+- `settings.view`: '2d' (Standard) | '3d'; Event 'setting' {key:'view', value}. Kamera, Jahreszeit und Grafikqualität erscheinen nur bei '3d'.
+- main.js lädt Stage samt Three.js per dynamischem import() ERST, wenn '3d' gewählt wird; Umschalten mitten in der Partie erhält Stellung, Ausrichtung,
+  Markierungen und Interaktion. Das inaktive Brett ist angehalten (setPaused) und sendet nichts. Scheitert 3D, bleibt 2D.

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
+<title>Schach am Kamin</title>
+<meta name="description" content="Schach auf einem Holzbrett im Kaminzimmer: gegen Bots, online oder zu zweit an einem Gerät.">
+<meta name="theme-color" content="#14201b">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Schach">
+<link rel="manifest" href="/css/manifest.webmanifest">
+<link rel="icon" href="/css/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/css/icon-180.png">
+<link rel="stylesheet" href="/css/overlay.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.js",
+    "three/addons/": "/vendor/three/addons/",
+    "chess.js": "/vendor/chess.js"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="szene" aria-label="Schachbrett"></canvas>
+<div id="overlay">
+  <div class="laden"><div class="laden-titel">Schach am Kamin</div></div>
+</div>
+<div id="startfehler" class="startfehler" role="alert" hidden>
+  <h1></h1>
+  <p></p>
+  <button type="button" class="knopf knopf-haupt">Neu laden</button>
+</div>
+<noscript><div class="startfehler"><h1>JavaScript ist ausgeschaltet</h1><p>Schalte JavaScript im Browser ein und lade die Seite neu.</p></div></noscript>
+<script type="module">
+const melde = (titel, text) => {
+  const el = document.getElementById('startfehler');
+  el.querySelector('h1').textContent = titel;
+  el.querySelector('p').textContent = text;
+  el.querySelector('button').onclick = () => location.reload();
+  document.getElementById('overlay').hidden = true;
+  el.hidden = false;
+};
+const hatWebGL2 = () => {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch { return false; }
+};
+if (!hatWebGL2()) {
+  melde('3D-Grafik nicht verfügbar', 'Dieser Browser stellt kein WebGL 2 bereit. Aktualisiere Browser oder Betriebssystem (iPad und iPhone ab iOS 15) und schalte die Hardwarebeschleunigung ein.');
+} else {
+  import('/js/main.js').catch((fehler) => {
+    console.error(fehler);
+    melde('Das Spiel wurde nicht geladen', 'Prüfe die Internetverbindung und lade die Seite neu.');
+  });
+}
+</script>
+</body>
+</html>
