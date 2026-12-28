@@ -168,8 +168,28 @@ float ao() {
   w *= exp(-abs(vec4(a0.g, a1.g, a2.g, a3.g) - z) / (z * 0.01)) + 1e-5;
   return dot(w, vec4(a0.r, a1.r, a2.r, a3.r)) / dot(w, vec4(1.0));
 }
+// MSAA glättet in linearem HDR; sehr helle Kanten (besonntes Fensterbrett) bleiben dort stufig.
+// Deshalb zusätzlich gerichtete Kantenglättung im komprimierten Helligkeitsraum.
+vec3 stauch(vec2 uv) { vec3 c = clamp(textureLod(tBild, uv, 0.0).rgb, 0.0, 60.0); return c / (1.0 + max(c.r, max(c.g, c.b))); }
+vec3 bild() {
+  const vec3 L = vec3(0.3, 0.59, 0.11);
+  vec2 t = 1.0 / vec2(textureSize(tBild, 0));
+  vec3 m = stauch(vUv);
+  float a = dot(stauch(vUv + vec2(-t.x, t.y)), L), b = dot(stauch(vUv + t), L), c = dot(stauch(vUv - t), L), d = dot(stauch(vUv + vec2(t.x, -t.y)), L), lm = dot(m, L);
+  float lo = min(lm, min(min(a, b), min(c, d))), hi = max(lm, max(max(a, b), max(c, d)));
+  if (hi - lo > max(0.09, hi * 0.2)) {
+    vec2 r = vec2((c + d) - (a + b), (b + d) - (a + c));   // entlang der Kante
+    float k = 1.0 / (min(abs(r.x), abs(r.y)) + max((a + b + c + d) * 0.03, 0.008));
+    r = clamp(r * k, -6.0, 6.0) * t;
+    vec3 e = 0.5 * (stauch(vUv - r / 6.0) + stauch(vUv + r / 6.0));
+    vec3 f = e * 0.5 + 0.25 * (stauch(vUv - r * 0.5) + stauch(vUv + r * 0.5));
+    float lf = dot(f, L);
+    m = (lf < lo || lf > hi) ? e : f;
+  }
+  return m / max(1.0 - max(m.r, max(m.g, m.b)), 0.016);
+}
 void main() {
-  vec3 c = max(texture(tBild, vUv).rgb, 0.0);
+  vec3 c = bild();
 #ifdef MIT_DOF
   vec4 d = texture(tDof, vUv);
   float schaerfe = smoothstep(0.08, 0.45, d.a) * uStaerke.z;
