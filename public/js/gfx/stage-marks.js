@@ -40,14 +40,14 @@ void main() {
   m += a.r * vec3(1.05, 0.72, 0.22) * (saum * 1.5 + flaeche * 0.35);
   m += a.g * vec3(0.62, 0.42, 0.06) * (flaeche * 0.75 + saum * 0.35);
   m += a.b * vec3(2.3, 0.08, -0.02) * innen * (0.35 + 1.0 * exp(-r * r * 7.0)) * puls;
-  m += a.a * vec3(0.16, 0.85, 0.62) * (saum * 1.25 + flaeche * 0.5) * puls;
+  m += a.a * vec3(0.16, 0.85, 0.62) * (saum * 1.3 + flaeche * 0.24) * puls;
   m += b.r * vec3(1.15, 0.95, 0.55) * (punkt * 1.05 + punktHof * 0.4);
   m += b.g * vec3(1.35, 0.72, 0.28) * (ring * 1.25 + ringHof * 0.45);
-  m += b.b * vec3(0.12, 0.55, 1.25) * (saum * 1.25 + flaeche * 0.45);
+  m += b.b * vec3(0.12, 0.55, 1.25) * (saum * 1.3 + flaeche * 0.24);
   m += b.a * vec3(1.0, 0.85, 0.5) * (saum * 0.9 + flaeche * 0.5);
   m *= mix(0.62, 2.1, dunkel);
   // Rotes Licht dämpft Grün/Blau, damit es auch auf hellem Ahorn rot wirkt
-  vec3 daempf = 1.0 - a.b * innen * vec3(0.0, 0.5, 0.6) * exp(-r * r * 5.0) - b.b * innen * vec3(0.28, 0.1, 0.0) - a.a * innen * vec3(0.3, 0.0, 0.1) - b.r * punkt * vec3(0.0, 0.03, 0.12);
+  vec3 daempf = 1.0 - a.b * innen * vec3(0.0, 0.5, 0.6) * exp(-r * r * 5.0) - b.b * (saum + flaeche * 0.4) * vec3(0.28, 0.1, 0.0) - a.a * saum * vec3(0.3, 0.0, 0.1) - b.r * punkt * vec3(0.0, 0.03, 0.12);
   vec3 f = max((1.0 + m) * daempf, 0.0);
   if (uDirekt > 0.5) f = pow(f, vec3(0.4545));
   float al = min(f.r, min(f.g, min(f.b, 1.0)));

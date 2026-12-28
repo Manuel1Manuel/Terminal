@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Chess } from 'chess.js';
 import { endeDurchAusfall, endeDurchStellung, gegner, istUci, siegFuer, zieheUci } from '../public/js/game/regeln.js';
-import { Drossel, gleichesToken, leseNachricht, neuesToken, saubererName, saubererText, schliesse, sende } from './helfer.js';
+import { Drossel, gleichesToken, kontoAus, leseNachricht, neuesToken, saubererText, schliesse, sende, spielerAngabe } from './helfer.js';
 
 const SEK = 1000;
 const MIN = 60 * SEK;
@@ -41,10 +41,10 @@ export class GameRoom extends DurableObject {
   // ---------- Anlegen (RPC vom Worker bzw. Matchmaker) ----------
 
   /** Liefert die geheimen Spieler-Tokens oder null, wenn der Code schon vergeben ist. */
-  async anlegen({ code, zeit, schnell, weissIdx, namen }) {
+  async anlegen({ code, zeit, schnell, weissIdx, spieler: angaben }) {
     if (this.s) return null;
     const jetzt = Date.now();
-    const spieler = [0, 1].map((i) => (namen[i] === undefined ? null : { name: namen[i], token: neuesToken(), abwesendSeit: jetzt }));
+    const spieler = [0, 1].map((i) => (angaben[i] ? { ...angaben[i], token: neuesToken(), abwesendSeit: jetzt } : null));
     this.s = {
       code, zeit, schnell, weissIdx, spieler,
       status: 'wartet', partie: 0, zuege: [],
@@ -70,10 +70,10 @@ export class GameRoom extends DurableObject {
 
   // ---------- Verbindungen ----------
 
-  async fetch() {
+  async fetch(request) {
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ art: 'neu', seit: Date.now() });
+    server.serializeAttachment({ art: 'neu', konto: kontoAus(request), seit: Date.now() });
     if (this.s) {
       this.begrenzeVerbindungen(server);
     } else {
@@ -256,7 +256,7 @@ export class GameRoom extends DurableObject {
       const p = s.spieler[idx];
       if (!p) return null;
       const ende = this.abwesenheitsEnde(idx);
-      return { name: p.name, da: p.abwesendSeit === null, fristMs: ende === null ? null : Math.max(0, ende - jetzt) };
+      return { name: p.name, konto: p.konto, da: p.abwesendSeit === null, fristMs: ende === null ? null : Math.max(0, ende - jetzt) };
     };
     const farbe = (idx) => (idx === null ? null : this.farbeVon(idx));
     return {
@@ -348,7 +348,7 @@ export class GameRoom extends DurableObject {
     if (idx < 0 && frei >= 0 && n.zuschauer !== true) {
       idx = frei;
       token = neuesToken();
-      s.spieler[idx] = { name: saubererName(n.name), token, abwesendSeit: null };
+      s.spieler[idx] = { ...spielerAngabe(ws.deserializeAttachment().konto, n.name), token, abwesendSeit: null };
     }
     if (idx >= 0) {
       for (const alt of this.verbindungen(idx)) schliesse(alt, 4001, 'an anderer Stelle geöffnet');

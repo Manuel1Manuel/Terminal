@@ -30,6 +30,7 @@ export class Overlay extends EventTarget {
     this.tastaturModus = false;
     this.offen = []; // Stapel offener Dialoge
     this.pgn = '';
+    this.konto = null;
 
     this.spiel = new Spielansicht(this);
     this.menue = new Menue(this, Array.isArray(bots) ? bots : []);
@@ -253,6 +254,14 @@ export class Overlay extends EventTarget {
   oeffneEinstellungen() {
     this.spiel.mehrOffen(false);
     this.oeffne(this.einstellungen.el);
+  }
+
+  /** Angemeldetes Konto {name} oder null. Mit Konto entfällt das freie Namensfeld. */
+  setKonto(nutzer) {
+    const name = saubererText(nutzer?.name, 32);
+    this.konto = name ? { name } : null;
+    this.menue.setzeKonto(this.konto);
+    this.einstellungen.name.el.hidden = Boolean(this.konto);
   }
 
   schliesseBlatt(el) { this.schliesse(el); }

@@ -75,29 +75,29 @@ const ZS_LO = rnd32(), ZS_HI = rnd32();
 // ---------------------------------------------------------------------------------------------
 const DEFAULT_PARAMS = {
   // Material
-  pawnM: 90, pawnE: 110, knightM: 315, knightE: 300, bishopM: 330, bishopE: 315, rookM: 480, rookE: 530, queenM: 950, queenE: 960,
+  pawnM: 54, pawnE: 110, knightM: 351, knightE: 320, bishopM: 359, bishopE: 323, rookM: 540, rookE: 557, queenM: 1296, queenE: 862,
   // Bauer: Vorruecken, Besetzen der Mitte, Strafe fuer stehen gebliebene Mittelbauern
-  pAdvM: 3, pAdvE: 3, pCenterM: 6, pHomeM: 14,
+  pAdvM: 3, pAdvE: 5, pCenterM: 0, pHomeM: 0,
   // Springer: Zentrumsnaehe, Randstrafe, unentwickelt, Vorposten in der gegnerischen Haelfte
-  nCenterM: 7, nCenterE: 6, nRimM: 12, nRimE: 8, nHomeM: 14, nAdvM: 8,
+  nCenterM: 7, nCenterE: 3, nRimM: 2, nRimE: 5, nHomeM: 6, nAdvM: 10,
   // Laeufer: Zentrumsnaehe, unentwickelt, lange Diagonalen
-  bCenterM: 4, bCenterE: 4, bHomeM: 14, bLongM: 8,
+  bCenterM: 0, bCenterE: 3, bHomeM: 9, bLongM: 5,
   // Turm: mittlere Linien, siebte Reihe
-  rFileM: 4, rSeventhM: 16, rSeventhE: 14,
+  rFileM: 3, rSeventhM: 22, rSeventhE: 23,
   // Dame: Zentrumsnaehe, im Endspiel staerker
-  qCenterM: 1, qCenterE: 7,
+  qCenterM: 0, qCenterE: 3,
   // Koenig: Rochadestellung, Vorlaufen und Mittellinien im Mittelspiel meiden, im Endspiel in die Mitte
-  kCastleM: 26, kRankM: 14, kMidM: 12, kCenterE: 11,
+  kCastleM: 20, kRankM: 17, kMidM: 21, kCenterE: 8,
   // Beweglichkeit: Spanne zwischen eingesperrt und voll beweglich
-  nMobM: 60, nMobE: 60, bMobM: 70, bMobE: 70, rMobM: 50, rMobE: 90, qMobM: 40, qMobE: 90,
+  nMobM: 19, nMobE: 78, bMobM: 42, bMobE: 133, rMobM: 34, rMobE: 128, qMobM: 44, qMobE: 94,
   // Bauernstruktur
-  doubledM: 8, doubledE: 20, isolatedM: 12, isolatedE: 14, backwardM: 10, backwardE: 10, openWeakM: 7,
-  supportM: 3, supportE: 3, passedM: 3, passedE: 5, passedBaseE: 6, passedGuardE: 3, passedKingE: 3, passedFreeE: 6, passedBlockE: 9,
+  doubledM: 14, doubledE: 5, isolatedM: 15, isolatedE: 8, backwardM: 16, backwardE: 14, openWeakM: 0,
+  supportM: 10, supportE: 0, passedM: 7, passedE: 5, passedBaseE: 0, passedGuardE: 4, passedKingE: 8, passedFreeE: 15, passedBlockE: 9,
   // Figurenmerkmale
-  bishopPairM: 28, bishopPairE: 45, rookOpenM: 28, rookOpenE: 10, rookHalfM: 13, rookHalfE: 8, rookBehindKingM: 12, rookBehindKingE: 20,
-  outpostM: 20, outpostE: 10, attackedByPawnM: 35, attackedByPawnE: 28, threatM: 30, threatE: 28,
+  bishopPairM: 55, bishopPairE: 101, rookOpenM: 23, rookOpenE: 4, rookHalfM: 19, rookHalfE: 13, rookBehindKingM: 12, rookBehindKingE: 31,
+  outpostM: 31, outpostE: 7, attackedByPawnM: 29, attackedByPawnE: 24, threatM: 47, threatE: 22,
   // Koenigssicherheit
-  shieldFar: 8, shieldGone: 18, shieldOpen: 11, kingAttack: 100, tempo: 12,
+  shieldFar: 20, shieldGone: 11, shieldOpen: 10, kingAttack: 110, tempo: 7,
 };
 
 const MAX_MOBILITY = [0, 0, 8, 13, 14, 27];

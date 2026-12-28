@@ -7,6 +7,7 @@ const DEUTSCH = { N: 'S', B: 'L', R: 'T', Q: 'D' };
 export const sanDeutsch = (san) => String(san ?? '').replace(/[NBRQ]/g, (b) => DEUTSCH[b]).replace(/O/g, '0');
 
 const RANG = { q: 0, r: 1, b: 2, n: 3, p: 4 };
+const KAMERA_KURZ = { sitz: 'Tisch', oben: 'Oben', frei: 'Frei' };
 const KAMERA = { sitz: 'Am Tisch', oben: 'Von oben', frei: 'Frei' };
 const CHAT_MAX = 200;
 const CHAT_ZEILEN = 200;
@@ -129,7 +130,7 @@ export class Spielansicht {
       this.aZurueck, this.aTipp, this.aRemis, this.aAufgeben, this.aDrehen, this.aKamera, this.aAnsicht, this.aChat, this.aMehr);
 
     const punkt = (bild, text, fn) => h('button', { type: 'button', class: 'mehr-zeile', on: { click: () => { this.mehrOffen(false); fn(); } } }, zeichen(bild), text);
-    this.mRemis = punkt('remis', 'Remis anbieten', () => this.#remis());
+    this.mRemis = punkt('remis', 'Remis', () => this.#remis());
     this.mAufgeben = punkt('aufgeben', 'Aufgeben', () => this.#aufgeben());
     this.mRemis.classList.add('mehr-remis');
     this.mAnsicht = h('button', { type: 'button', class: 'mehr-zeile', on: { click: () => { this.mehrOffen(false); ui.setSetting('view', ui.settings.view === '3d' ? '2d' : '3d'); } } });
@@ -276,6 +277,7 @@ export class Spielansicht {
   ende(vorbei) {
     this.vorbei = vorbei;
     this.#rechte();
+    this.#uhren();
   }
 
   #rechte() {
@@ -302,7 +304,7 @@ export class Spielansicht {
 
   setzeKamera(modus) {
     this.kameraBild.replaceChildren(zeichen(modus));
-    setText(this.kameraText, KAMERA[modus]);
+    setText(this.kameraText, KAMERA_KURZ[modus]);
     this.aKamera.setAttribute('aria-label', `Kamera: ${KAMERA[modus]}`);
     this.aKamera.title = `Kamera: ${KAMERA[modus]}`;
   }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import * as r from '../public/js/game/regeln.js';
-import { istCode, neuerCode, pruefeZeit, saubererName, saubererText, leseNachricht, neuesToken, gleichesToken } from '../worker/helfer.js';
+import { istCode, neuerCode, pruefeZeit, gastName, saubererText, leseNachricht, neuesToken, gleichesToken } from '../worker/helfer.js';
 
 test('zieheUci prüft streng', () => {
   const c = new Chess();
@@ -79,8 +79,10 @@ test('Server-Eingabeprüfung', () => {
   assert.equal(istCode('O0I1LL'), false);
   assert.equal(pruefeZeit(null), null);
   for (const z of [5, [], {}, { baseMs: 1 }, { baseMs: 1e12 }, { baseMs: 60000.5 }, { baseMs: 60000, incMs: -1 }, { baseMs: '60000' }]) assert.equal(pruefeZeit(z), undefined);
-  assert.equal(saubererName('  A\u0000\u202Eb\n\u200Bc  '), 'Ab c');
-  assert.equal(saubererName(5), 'Gast');
+  assert.equal(gastName('  A\u0000\u202Eb\n\u200Bc  '), 'Ab c (Gast)');
+  assert.equal(gastName(5), 'Gast');
+  assert.equal(gastName('Eva (Gast) (gast)'), 'Eva (Gast)');
+  assert.equal(Array.from(gastName('x'.repeat(99))).length, 24);
   assert.equal(Array.from(saubererText('😀'.repeat(500), 200)).length, 200);
   assert.equal(leseNachricht('[]', 99), null);
   assert.equal(leseNachricht('{"t":1}', 99), null);

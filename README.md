@@ -31,10 +31,12 @@ Veröffentlichen ersetzt die bisherige Seite unter dieser Adresse. Die alte D1-D
 | `worker/index.js` | API, Prüfung von Herkunft und Eingaben |
 | `worker/spielraum.js` | Durable Object `GameRoom`: Züge, Uhr, Ergebnis, Wiederverbindung |
 | `worker/vermittler.js` | Durable Object `Matchmaker`: Schnellpartien |
+| `worker/konten*.js` | Konten: Name und Passwort, Zurücksetzen per Wiederherstellungscode |
 | `public/js/main.js` | Einstiegspunkt |
 | `public/js/game/` | Spielablauf, Regeln (chess.js), Uhr, Ansichtswechsel |
 | `public/js/net/` | Verbindung zum Server |
 | `public/js/ui/` | Oberfläche und 2D-Brett |
+| `public/js/konto/` | Anmelden und Profil |
 | `public/js/gfx/` | 3D-Ansicht (Three.js, wird erst bei Bedarf geladen) |
 | `public/js/bots/` | eigene Schachengine im Web Worker |
 | `public/js/audio/`, `public/sounds/` | Geräusche |

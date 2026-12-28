@@ -28,7 +28,7 @@ export function createSkyDome() {
 export function createGlass() {
   const p = [], n = [], idx = []; for (const [a, b] of WIN.list) { const k = p.length / 3, x = WIN.glass; p.push(x, WIN.y0, a, x, WIN.y0, b, x, WIN.y1, b, x, WIN.y1, a); for (let j = 0; j < 4; j++) n.push(1, 0, 0); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx);
-  const m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: .06, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 12; mesh.name = 'Glas'; return mesh;
+  const m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: .06, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: .32 }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '( 0 > 1 )')); }; m.customProgramCacheKey = () => 'raum-glas'; const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 12; mesh.name = 'Glas'; return mesh;
 }
 
 // art: 0 aus, 1 Blütenblätter, 2 Pollen, 3 Laub, 4 Schnee

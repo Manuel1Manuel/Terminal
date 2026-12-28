@@ -22,13 +22,13 @@ const gueltigeZeit = (z) => z === null || (z && Number.isFinite(z.baseMs) && z.b
 export class Spiel extends EventTarget {
   /**
    * @param {object} a brett (siehe brett.js), overlay, bots [{id,name,elo}], createBot, createAnalyzer,
-   *   netz { erstelleRaum, OnlineRaum, Suche, vergissToken }, ton(kind, detail), kopiere(text), einladung(code) -> URL
+   *   netz { erstelleRaum, OnlineRaum, Suche, vergissToken }, ton(kind, detail), kopiere(text), meinName(), einladung(code) -> URL
    */
   constructor(a) {
     super();
     Object.assign(this, {
       brett: a.brett, overlay: a.overlay, bots: a.bots ?? [], createBot: a.createBot, createAnalyzer: a.createAnalyzer,
-      netz: a.netz, ton: a.ton ?? (() => {}), kopiere: a.kopiere, einladung: a.einladung ?? ((c) => c),
+      netz: a.netz, ton: a.ton ?? (() => {}), kopiere: a.kopiere, meinName: a.meinName ?? (() => ''), einladung: a.einladung ?? ((c) => c),
     });
     this.bewertungAn = Boolean(a.bewertungAn);
     this.lauf = 0; // steigt bei jeder neuen Partie; alte asynchrone Ergebnisse erkennen sich daran
@@ -151,7 +151,7 @@ export class Spiel extends EventTarget {
   }
 
   richteBotEin(info, farbe, zeit) {
-    const ich = { name: this.overlay.settings?.playerName || 'Du' };
+    const ich = { name: this.meinName() || 'Du' };
     const er = { name: info.name, elo: info.elo };
     this.beginne({ modus: 'bot', zeit, meineFarbe: farbe, namen: farbe === 'w' ? { w: ich, b: er } : { w: er, b: ich } });
     this.botInfo = info;
@@ -388,6 +388,10 @@ export class Spiel extends EventTarget {
     if (this.modus !== 'online') vergiss(GESPEICHERT);
     this.markiere();
     this.aktualisiere();
+    if (!sofort && this.live && (grund === 'matt' || grund === 'aufgabe')) {
+      const verlierer = ergebnis === '1-0' ? 'b' : 'w';
+      this.buehne(() => this.brett.toppleKing(verlierer));
+    }
     const { lauf } = this;
     this.warteschlange.then(async () => {
       if (lauf !== this.lauf) return;

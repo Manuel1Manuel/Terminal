@@ -101,8 +101,8 @@ const raumAnlegen = async (daten = {}) => {
   return a.json();
 };
 
-async function verbinde(code, hallo = {}) {
-  const c = new Client(`/api/raum/${code}/ws`);
+async function verbinde(code, hallo = {}, headers = {}) {
+  const c = new Client(`/api/raum/${code}/ws`, { headers });
   await c.offen;
   c.sende({ t: 'hallo', ...hallo });
   return c;
@@ -161,7 +161,8 @@ test('Partie bis Matt, falsche Farbe, illegaler und veralteter Zug', async () =>
   const { w, b, tokenW, tokenB } = await paar();
   assert.equal(w.stand.du, 'w');
   assert.equal(b.stand.du, 'b');
-  assert.deepEqual([w.stand.spieler.w.name, w.stand.spieler.b.name], ['Anna', 'Bernd']);
+  assert.deepEqual([w.stand.spieler.w.name, w.stand.spieler.b.name], ['Anna (Gast)', 'Bernd (Gast)']);
+  assert.equal(w.stand.spieler.w.konto, false);
   b.zug(0, 'e7e5');
   await b.fehler('nicht-am-zug');
   w.zug(0, 'e2e5');
@@ -252,7 +253,7 @@ test('Aufgabe, dann Revanche mit Farbwechsel, Chat', async () => {
   await spiele(w, b, ['e2e4', 'e7e5']);
   b.sende({ t: 'chat', text: '  Gut\u0000 <b>gespielt</b>\u202E ' });
   const c = await w.warte('chat');
-  assert.deepEqual([c.von, c.name, c.text, c.eigen], ['b', 'Bernd', 'Gut <b>gespielt</b>', false]);
+  assert.deepEqual([c.von, c.name, c.text, c.eigen], ['b', 'Bernd (Gast)', 'Gut <b>gespielt</b>', false]);
   b.sende({ t: 'revanche' });
   await b.fehler('laeuft-noch');
   b.sende({ t: 'aufgeben' });
@@ -314,6 +315,32 @@ test('Zuschauer sehen alles, können aber nichts', async () => {
   await z.warte('zug', (n) => n.uci === 'e2e4');
   z.close();
   await b.warte('stand', (s) => s.zuschauer === 0);
+});
+
+test('Kontoname kommt vom Server, Vortäuschen misslingt', async () => {
+  const antwort = await fetch(`${BASIS}/api/konto/registrieren`, {
+    method: 'POST', headers: { origin: BASIS, 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Magnolia', passwort: 'korrekt-pferd-batterie' }),
+  });
+  assert.ok(antwort.ok, `${antwort.status} ${await antwort.clone().text()}`);
+  const cookie = antwort.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+
+  const raum = await raumAnlegen({ name: 'Magnolia' });
+  const luegner = await verbinde(raum.code, { token: raum.token });
+  await luegner.warte('stand');
+  const echt = await verbinde(raum.code, { name: 'Jemand anders' }, { cookie });
+  const s = await echt.warte('stand', (x) => x.status === 'laeuft');
+  assert.deepEqual([s.spieler.w.name, s.spieler.w.konto], ['Magnolia (Gast)', false]);
+  assert.deepEqual([s.spieler.b.name, s.spieler.b.konto], ['Magnolia', true]);
+
+  // Der interne Kopf darf von außen nichts bewirken.
+  const kopf = { 'x-schach-konto': encodeURIComponent('{"id":"1","name":"Magnolia"}') };
+  const raum2 = await raumAnlegen();
+  const w = await verbinde(raum2.code, { token: raum2.token });
+  await w.warte('stand');
+  const falsch = await verbinde(raum2.code, { name: 'Magnolia' }, kopf);
+  const t = await falsch.warte('stand', (x) => x.status === 'laeuft');
+  assert.deepEqual([t.spieler.b.name, t.spieler.b.konto], ['Magnolia (Gast)', false]);
 });
 
 test('Zurückgezogene Einladung löscht den Raum', async () => {

@@ -12,7 +12,7 @@ export const GOBO = /* glsl */`
 float rmBand(float v,float a,float b,float w){ return clamp((v-a)/w+.5,0.,1.)*clamp((b-v)/w+.5,0.,1.); }
 float rmBar(float v,float c,float hw,float w){ return 1.-rmBand(v,c-hw,c+hw,max(w,1e-4))*min(1.,2.*hw/w); }
 float rmSun(vec3 p){
-  float t=p.x-(${f(WIN.glass)}); if(t<.02) return 1.;
+  float t=p.x-(${f(WIN.glass)}); if(t<.02) return .15*step(t,-.01);
   float w=.0094*1.18*t+.0008; vec2 q=vec2(p.y+t*${f(.6)},p.z-t*${f(.35)}); float ti=max(p.x-(${f(ROOM.x0)}),0.); vec2 r=vec2(p.y+ti*${f(.6)},p.z-ti*${f(.35)});
   float s=0.; ${WIN.list.map(([a, b]) => `{ float o=rmBand(q.y,${f(a + WIN.frame)},${f(b - WIN.frame)},w)*rmBand(r.y,${f(a)},${f(b)},w); s+=o*rmBar(q.y,${f((a + b) / 2)},${f(WIN.mull / 2)},w)*rmBar(q.y,${f((a + b) / 2 - (b - a) / 4 - .005)},.010,w)*rmBar(q.y,${f((a + b) / 2 + (b - a) / 4 + .005)},.010,w); }`).join(' ')}
   float y=(rmBand(q.x,${f(WIN.y0 + WIN.frame)},${f(WIN.ty0)},w)*rmBar(q.x,.655,.010,w)+rmBand(q.x,${f(WIN.ty1)},${f(WIN.y1 - WIN.frame)},w))*rmBand(r.x,${f(WIN.y0)},${f(WIN.y1)},w);
@@ -64,8 +64,8 @@ precision highp sampler2D; uniform sampler2D uBake1,uBake2; attribute float bake
     fs = fs.replace('#include <common>', `#include <common>
 uniform sampler2D tAlb,tNrm,uSunMap; uniform vec2 uSize; uniform float uNs,uTrans,uRb,uSunK; uniform vec3 uSky,uSunB,uFire,uLampC,uAmb,uTint,uEnvPos,uGlow; uniform mat4 uSunMat; varying vec2 vRmUv; varying vec4 vB1,vB2; varying vec3 vRmW;
 float rmUnpack(vec4 c){ return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.)); }
-float rmFar(vec3 p,vec3 n){ vec4 h=uSunMat*vec4(p+n*.012,1.); vec3 c=h.xyz*.5+.5; if(any(lessThan(c.xy,vec2(.004)))||any(greaterThan(c.xy,vec2(.996))))return 1.; float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832, s=0.; vec2 tx=vec2(1./float(textureSize(uSunMap,0).x))*2.6;
-  for(int i=0;i<8;i++){ float r=sqrt((float(i)+.5)/8.), t=float(i)*2.39996+a; s+=step(c.z-.0016,rmUnpack(textureLod(uSunMap,c.xy+vec2(cos(t),sin(t))*r*tx,0.))); } return s/8.; }`);
+float rmFar(vec3 p,vec3 n){ vec4 h=uSunMat*vec4(p+n*.012,1.); vec3 c=h.xyz*.5+.5; if(any(lessThan(c.xy,vec2(.004)))||any(greaterThan(c.xy,vec2(.996))))return 1.; float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832, s=0.; vec2 tx=vec2(1./float(textureSize(uSunMap,0).x))*4.2;
+  for(int i=0;i<16;i++){ float r=sqrt((float(i)+.5)/16.), t=float(i)*2.39996+a; s+=step(c.z-.0016,rmUnpack(textureLod(uSunMap,c.xy+vec2(cos(t),sin(t))*r*tx,0.))); } return s/16.; }`);
     // Texturen
     fs = fs.replace('#include <map_fragment>', o.floor ? HERRING + 'diffuseColor.rgb*=rmA.rgb;' : set ? `vec2 rmT=vRmUv/uSize; vec4 rmA=texture2D(tAlb,rmT); rmA.rgb*=rmA.rgb; vec4 rmN=texture2D(tNrm,rmT); vec2 rmD=(rmN.xy*2.-1.)*uNs; diffuseColor.rgb*=rmA.rgb;` : 'vec4 rmA=vec4(1.); vec4 rmN=vec4(.5,.5,1.,1.); vec2 rmD=vec2(0.);');
     fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness*rmA.a+uRb,.04,1.);');
@@ -84,7 +84,9 @@ float rmFar(vec3 p,vec3 n){ vec4 h=uSunMat*vec4(p+n*.012,1.); vec3 c=h.xyz*.5+.5
       #endif
       ${o.trans ? 'reflectedLight.directDiffuse+=diffuseColor.rgb*uTrans*(uSky*.42*smoothstep(-.7,.4,vRmW.y)*(.65+.35*rmN.z)+uSunB*.055*smoothstep(-.2,.6,vRmW.y))*(.55+.45*abs(rmWn.z));' : ''}
       ${o.shade ? 'totalEmissiveRadiance+=uGlow*diffuseColor.rgb*(.55+.75*exp(-pow((vRmUv.y-.13)*7.,2.)));' : ''}
-      ${o.ember ? 'float rmEm=smoothstep(.62,.30,rmA.g/.12)*smoothstep(-.42,-.62,vRmW.y)*step(2.8,vRmW.x)*step(abs(vRmW.z),.5); rmEm*=.35+.65*smoothstep(.2,.8,.5+.5*sin(vRmW.z*41.+vRmW.x*63.)*sin(vRmW.y*77.+vRmW.z*23.)); totalEmissiveRadiance+=uGlow*rmEm;' : ''}`);
+      ${o.ember ? 'float rmEn=textureLod(tAlb,rmT*vec2(1.7,2.6)+.3,2.5).g+.5*(textureLod(tAlb,rmT*vec2(4.7,5.6),1.5).g-.25); float rmEm=smoothstep(.235,.13,rmEn)*(.35+.65*smoothstep(1.,.7,rmN.z))*smoothstep(-.47,-.60,vRmW.y)*step(2.8,vRmW.x)*step(abs(vRmW.z),.5)*smoothstep(.36,.12,abs(vRmW.z)); totalEmissiveRadiance+=uGlow*vec3(1.,.42,.16)*rmEm*(.25+rmEm*.75);' : ''}`);
+    // Glanzlichter begrenzen: Halbfloat-Ziele (Umgebungsaufnahme, Bloom) dürfen nicht überlaufen
+    fs = fs.replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif( any( isnan( gl_FragColor ) ) ) gl_FragColor = vec4( 0., 0., 0., 1. ); gl_FragColor.rgb = clamp( gl_FragColor.rgb, 0., 40. );');
     s.fragmentShader = fs;
   };
   return m;

@@ -141,3 +141,7 @@ Dateien von Agent K: `worker/konten*.js`, `public/js/konto/*`, `public/css/konto
   Event 'aenderung' {nutzer}. Zeichnet seinen Dialog selbst (konto.css, nutzt die CSS-Variablen aus overlay.css).
 - Overlay: Menüpunkt "Anmelden" bzw. Kontoname, Event 'konto' {}; `overlay.setKonto(nutzer|null)`; Namensfeld entfällt, wenn angemeldet.
 - main.js (F): erzeugt Konto, verbindet 'konto' -> oeffne(), 'aenderung' -> overlay.setKonto(). `?reset=TOKEN` und `?bestaetigen=TOKEN` verarbeitet konto.js in laden() und entfernt sie sofort aus der Adresszeile.
+
+ÄNDERUNG (Vorgabe des Nutzers, geht vor): KEINE E-Mail im Kontensystem, da keine Domain vorhanden. Kein E-Mail-Feld, kein Mailversand, keine
+Reset-/Bestätigungslinks, keine Mail-Secrets. Das Passwort wird ausschließlich mit dem Wiederherstellungscode zurückgesetzt.
+`nutzer` = { name }. `?reset=` und `?bestaetigen=` entfallen.

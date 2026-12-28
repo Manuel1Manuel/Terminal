@@ -137,7 +137,7 @@ export class Bedienung {
       const s = n < 1e-3 ? 0 : clamp((e - b * d) / n, 0, p.height);
       let t = s * b - d;
       if (t <= 0) continue;
-      let ab = _p.copy(_w).addScaledVector(D, t).addScaledVector(_a, -s).length() - (s < p.height * 0.22 ? p.radius : p.radius * 0.66);
+      let ab = _p.copy(_w).addScaledVector(D, t).addScaledVector(_a, -s).length() - (s < p.height * 0.22 ? p.radius : s > p.height * 0.985 ? p.radius * 0.2 : p.radius * 0.66);
       // zusätzlich der breite Fuß
       const t0 = -d, ab0 = _p.copy(_w).addScaledVector(D, t0).length() - p.radius * 0.95;
       if (ab0 < ab) { ab = ab0; t = t0; }
@@ -164,6 +164,12 @@ export class Bedienung {
     let best = null, bd = FELD * 0.78;
     for (const z of this.zuege) { const d = Math.hypot(feldX(z.to) - boden.x, feldZ(z.to) - boden.z); if (d < bd) { bd = d; best = z.to; } }
     return best || f;
+  }
+
+  /** Legales Zielfeld, dessen Mitte der Strahl trifft, sonst null. */
+  _zielMitte(ray) {
+    const b = this._ebene(ray, 0, _g), f = b && punktZuFeld(b.x, b.z);
+    return f && this.zuege.some((m) => m.to === f) && Math.hypot(feldX(f) - b.x, feldZ(f) - b.z) < FELD * 0.36 ? f : null;
   }
 
   /** König auf den eigenen Turm gezogen bedeutet Rochade. */
@@ -222,11 +228,8 @@ export class Bedienung {
         if (!k) { const b = this._ebene(ray, 0, _g), f = b && punktZuFeld(b.x, b.z), q = f && this.figuren.felder.get(f); if (q && q !== vorn && this._eigen(q) && this._legale(f).length) k = q; }
         if (k) p = k;
       }
-      // Knapp daneben, aber auf einem legalen Zielfeld: Zug hat Vorrang vor Umwählen
-      if (p && this.auswahl && p.feld !== this.auswahl) {
-        const nochmal = this._figurBei(ray, this._eigen, 0);
-        if (!nochmal) { const b = this._ebene(ray, 0, _g), f = b && punktZuFeld(b.x, b.z); if (f && this.zuege.some((m) => m.to === f)) p = null; }
-      }
+      // Tipp genau auf die Mitte eines legalen Zielfelds, das der Kopf einer eigenen Figur davor verdeckt: Zug hat Vorrang
+      if (p && this.auswahl && p.feld !== this.auswahl && this._zielMitte(ray)) p = null;
       if (p && !belegt(p)) {
         z.p = p; z.rolle = 'figur'; z.warGewaehlt = this.auswahl === p.feld;
         z.vorher = this.auswahl; z.vorherZuege = this.zuege;
@@ -317,6 +320,10 @@ export class Bedienung {
 
   // ---- Tippen ----
   _tippFigur(z) {
+    if (z.warGewaehlt && this.auswahl === z.p.feld) {
+      const f = this._zielMitte(this._ziele(z.x, z.y));
+      if (f) { this._ziehe(z.p, this.auswahl, f, false); return; }
+    }
     // Beim Aufsetzen wurde die Figur schon gewählt; ein zweiter Tipp auf dieselbe wählt sie ab
     if (z.warGewaehlt && this.auswahl === z.p.feld) this.waehle(null);
   }

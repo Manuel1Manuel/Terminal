@@ -438,7 +438,7 @@ export class Stage extends EventTarget {
   _kinoSchritt(dt) {
     if (this._kinoRest > 0) { this._kinoRest -= dt; if (this._kinoRest <= 0) this._kinoEnde(); }
     const k = this.kamera.kino.wert;
-    this.kette.dof = k < 0.02 ? 0 : k * 0.9;
+    this.kette.dof = k < 0.02 ? 0 : k * 0.75;
     if (k >= 0.02) this.kette.fokus = Math.max(0.1, this.camera.position.distanceTo(this.kamera.kinoPunkt));
   }
 

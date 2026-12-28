@@ -1,12 +1,14 @@
 // "Das aktive Brett": gleiche Schnittstelle wie Stage und Board2D, leitet an das gerade sichtbare weiter.
 // Merkt sich, was zu sehen sein soll, damit ein Wechsel der Ansicht mitten in der Partie nichts verliert.
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
 export class Brett extends EventTarget {
   constructor() {
     super();
     this.aktiv = null;
     this.bekannt = new WeakSet();
     this.wechsel = this.neuerWechsel();
-    this.fen = null;
+    this.fen = START_FEN; // im Menü steht das Brett aufgebaut da
     this.ausrichtung = 'w';
     this.bedienung = { colors: [], legalMoves: () => [] };
     this.marken = { lastMove: null, check: null, hint: null, premove: null };
@@ -39,7 +41,7 @@ export class Brett extends EventTarget {
     }
     neu.setPaused(this.pause);
     neu.setOrientation(this.ausrichtung, { animate: false });
-    if (this.fen) neu.setPosition(this.fen, { animate: false });
+    neu.setPosition(this.fen, { animate: false });
     neu.setHighlights(this.marken);
     neu.setInteractive(this.bedienung);
     if (this.uhr) neu.setClock(...this.uhr);
@@ -55,6 +57,7 @@ export class Brett extends EventTarget {
 
   playMove(zug) { return this.spiele(zug.after, (b) => b.playMove(zug)); }
   undoMove(zug, fen) { return this.spiele(fen, (b) => b.undoMove(zug, fen)); }
+  toppleKing(farbe) { return this.spiele(this.fen, (b) => b.toppleKing?.(farbe)); }
   setPosition(fen, optionen) { this.fen = fen; return this.aktiv?.setPosition(fen, optionen); }
   rejectMove() { return this.aktiv?.rejectMove(); }
   setOrientation(farbe, optionen) { this.ausrichtung = farbe; this.aktiv?.setOrientation(farbe, optionen); }

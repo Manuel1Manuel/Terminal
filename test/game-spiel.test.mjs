@@ -26,7 +26,7 @@ class Attrappe extends EventTarget {
   letzter(name) { return this.rufe.findLast((r) => r[0] === name); }
   anzahl(name) { return this.rufe.filter((r) => r[0] === name).length; }
 }
-const brettAttrappe = () => new Attrappe(['setPosition', 'setOrientation', 'setInteractive', 'setHighlights', 'setClock', 'setPaused', 'rejectMove', 'playMove', 'undoMove']);
+const brettAttrappe = () => new Attrappe(['setPosition', 'setOrientation', 'setInteractive', 'setHighlights', 'setClock', 'setPaused', 'rejectMove', 'playMove', 'undoMove', 'toppleKing']);
 
 class RaumAttrappe extends Attrappe {
   constructor(daten) {
@@ -114,6 +114,7 @@ test('Lokalpartie bis Matt, Blättern, Zurücknehmen, Fortsetzen', async (t) => 
   const [, erg] = a.overlay.letzter('showResult');
   assert.equal(erg.result, '0-1');
   assert.match(erg.reason, /Schachmatt/);
+  assert.deepEqual(a.stage.letzter('toppleKing'), ['toppleKing', 'w']);
   assert.match(erg.pgn, /Qh4# 0-1/);
   assert.ok(a.toene.includes('check') && a.toene.includes('end'));
   assert.equal(speicher.has('schach.partie'), false);

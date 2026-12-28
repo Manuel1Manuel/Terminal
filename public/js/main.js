@@ -132,8 +132,27 @@ function richteAnsichtenEin(brett, overlay) {
   return { ansichten, wechsle };
 }
 
+/** Konten sind ein Zusatz: Fällt das Modul oder der Server dafür aus, spielt man als Gast. */
+function richteKontoEin(modul, overlay) {
+  if (!modul.createKonto) return null;
+  try {
+    const wurzel = document.createElement('div');
+    wurzel.id = 'konto';
+    document.body.append(wurzel);
+    const konto = modul.createKonto({ root: wurzel });
+    overlay.addEventListener('konto', () => konto.oeffne(konto.nutzer ? 'profil' : 'anmelden'));
+    konto.addEventListener('aenderung', ({ detail }) => overlay.setKonto?.(detail.nutzer));
+    Promise.resolve(konto.laden()).then(() => overlay.setKonto?.(konto.nutzer)).catch((f) => console.warn('Konto:', f));
+    return konto;
+  } catch (f) {
+    console.error('Konto:', f);
+    return null;
+  }
+}
+
 async function starte() {
   const [botTeil, tonTeil] = await Promise.all([ladeWennMoeglich('/js/bots/bots.js'), ladeWennMoeglich('/js/audio/sound.js')]);
+  const kontoTeil = ladeWennMoeglich('/js/konto/konto.js');
   const overlay = new Overlay($('overlay'), { bots: botTeil.BOTS ?? [] });
   const { settings } = overlay;
   overlay.setLoading(0.02);
@@ -149,9 +168,10 @@ async function starte() {
   });
   $('overlay').addEventListener('click', (e) => { if (e.target.closest?.('button')) ton.spiele('ui'); });
 
+  const konto = richteKontoEin(await kontoTeil, overlay);
   const spiel = new Spiel({
     brett, overlay, bots: botTeil.BOTS, netz, createBot: botTeil.createBot, createAnalyzer: botTeil.createAnalyzer,
-    bewertungAn: settings.evalBar, ton: ton.spiele, kopiere,
+    bewertungAn: settings.evalBar, ton: ton.spiele, kopiere, meinName: () => konto?.nutzer?.name || settings.playerName,
     einladung: (code) => `${location.origin}/?raum=${encodeURIComponent(code)}`,
   });
   spiel.addEventListener('raum', ({ detail }) => setzeRaumAdresse(detail.code));

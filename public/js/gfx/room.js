@@ -10,10 +10,10 @@ patchChunks();
 
 // Sonne (Beleuchtungsstärke), Himmel (Leuchtdichte im Fenster), Feuer, Lampe, Restlicht, Helligkeit der Außenwelt
 const SEASONS = {
-  1: { sun: [6.3, 5.75, 4.85], sky: [2.45, 2.70, 2.95], fire: [2.3, .98, .30], lamp: [1.10, .64, .28], amb: [.030, .031, .032], out: 1.05, art: 1 },
-  2: { sun: [7.4, 6.60, 5.30], sky: [2.35, 2.62, 2.85], fire: [1.7, .72, .22], lamp: [.95, .55, .24], amb: [.030, .031, .031], out: 1.10, art: 0 },
-  3: { sun: [6.9, 4.95, 2.85], sky: [2.35, 2.20, 2.00], fire: [3.0, 1.28, .40], lamp: [1.40, .82, .36], amb: [.030, .028, .025], out: 1.00, art: 3 },
-  4: { sun: [2.5, 2.30, 2.05], sky: [2.60, 2.80, 3.10], fire: [3.8, 1.62, .50], lamp: [1.80, 1.05, .46], amb: [.028, .031, .035], out: 1.00, art: 4 }
+  1: { sun: [7.2, 6.60, 5.65], sky: [6.6, 7.15, 7.60], fire: [2.6, 1.12, .34], lamp: [1.5, .88, .40], amb: [0.145, 0.150, 0.153], out: 1.12, art: 1 },
+  2: { sun: [8.3, 7.45, 6.05], sky: [6.4, 6.95, 7.35], fire: [2.0, .86, .26], lamp: [1.3, .76, .34], amb: [0.145, 0.148, 0.146], out: 1.15, art: 0 },
+  3: { sun: [7.9, 5.75, 3.40], sky: [6.4, 6.05, 5.50], fire: [3.6, 1.55, .48], lamp: [2.0, 1.18, .52], amb: [0.145, 0.136, 0.122], out: 1.05, art: 3 },
+  4: { sun: [3.2, 2.95, 2.65], sky: [6.9, 7.35, 8.00], fire: [3.9, 1.68, .51], lamp: [2.5, 1.46, .64], amb: [0.136, 0.148, 0.163], out: 1.08, art: 4 }
 };
 const KEYS = ['sun', 'sky', 'fire', 'lamp', 'amb'];
 const shadowSize = q => q === 'high' ? 3072 : q === 'medium' ? 2048 : 1280;
@@ -28,7 +28,7 @@ export async function createRoom({ scene, renderer, quality = 'medium', camera }
   const { batches, colliders } = buildFurniture(quality), group = new THREE.Group(); group.name = 'Raum';
   const U = shared(), T = tex.sets, S = (n, o) => staticMaterial(n ? T[n] : null, U, o);
   const defs = {
-    floor: ['oak', { floor: true, normal: .9, rough: .92, color: [.92, .86, .80] }], dark: ['dark', { normal: 1, rough: 1 }], table: ['table', { normal: .8, rough: 1 }], plaster: ['plaster', { normal: .9 }], plasterW: ['plaster', { normal: .9 }], breast: ['plaster', { normal: .9 }],
+    floor: ['oak', { floor: true, normal: .9, rough: 1.05, color: [.92, .86, .80] }], dark: ['dark', { normal: 1, rough: 1 }], table: ['table', { normal: .8, rough: 1 }], plaster: ['plaster', { normal: .9 }], plasterW: ['plaster', { normal: .9 }], breast: ['plaster', { normal: .9 }],
     paint: ['plaster', { normal: .22, rough: .55 }], stone: ['stone', { normal: 1 }], brick: ['brick', { normal: .9 }], leather: ['leather', { normal: 1 }], curtain: ['linen', { normal: .8, double: true, trans: .16 }], fringe: ['linen', { normal: .4, double: true }], bark: ['bark', { normal: 1, double: true, ember: true }],
     rug: ['rug', { normal: .8 }], books: ['books', { normal: .8, double: true }], pics: ['pics', { normal: .5 }], shade: ['linen', { normal: .5, double: true, shade: true }], paper: ['plaster', { normal: .15, rough: .8 }], brass: [null, { metal: 1, rough: .27, color: [.74, .50, .21] }], gilt: ['plaster', { metal: 1, rough: .42, normal: .7, color: [.80, .55, .23] }], iron: [null, { metal: .85, rough: .55, color: [.055, .052, .05] }], ceramic: [null, { rough: .16 }]
   };
@@ -41,10 +41,10 @@ export async function createRoom({ scene, renderer, quality = 'medium', camera }
   // Nur die kleinen Dinge auf dem Tisch werfen Echtzeitschatten in die enge Sonnenkarte
   const small = smallCasters(); group.add(small);
 
-  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), two = new Float32Array(total), occ = [], all = [];
-  for (const [b, o] of ranges) { pos.set(b.p, o * 3); nor.set(b.n, o * 3); const d = ['curtain', 'shade', 'bark'].includes(b.name) ? 1 : 0; for (let k = 0; k < b.count; k++) two[o + k] = d; for (const i of b.i) { all.push(i + o); if (b.occluder) occ.push(i + o); } }
+  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), two = new Float32Array(total), occ = [], occS = [], all = [];
+  for (const [b, o] of ranges) { pos.set(b.p, o * 3); nor.set(b.n, o * 3); const d = ['curtain', 'shade', 'bark'].includes(b.name) ? 1 : 0; for (let k = 0; k < b.count; k++) two[o + k] = d; for (const i of b.i) { all.push(i + o); if (b.occluder) { occ.push(i + o); if (b.name !== 'plasterW' && b.name !== 'paint') occS.push(i + o); } } }
   // Stellvertreter für das Schachbrett (G2), damit am Rand weiche Kontaktschatten entstehen
-  const box = new THREE.BoxGeometry(.52, .025, .52).translate(0, -.0125, 0), opos = new Float32Array(pos.length + box.attributes.position.array.length); opos.set(pos); opos.set(box.attributes.position.array, pos.length); for (const i of box.index.array) occ.push(i + total); box.dispose();
+  const box = new THREE.BoxGeometry(.52, .025, .52).translate(0, -.0125, 0), opos = new Float32Array(pos.length + box.attributes.position.array.length); opos.set(pos); opos.set(box.attributes.position.array, pos.length); for (const i of box.index.array) { occ.push(i + total); occS.push(i + total); } box.dispose();
   const occluder = new THREE.BufferGeometry(); occluder.setAttribute('position', new THREE.BufferAttribute(opos, 3)); occluder.setIndex(new THREE.Uint32BufferAttribute(occ, 1));
   for (const b of Object.values(batches)) b.p = b.n = b.t = b.c = b.i = null;
   await pause();
@@ -52,6 +52,7 @@ export async function createRoom({ scene, renderer, quality = 'medium', camera }
   // ---- Licht vorberechnen ----
   let st = saveState(renderer); renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping;
   const light = bakeLight(renderer, { positions: pos, normals: nor, twoSided: two, occluder, quality, table: [.55, .45, all] });
+  occluder.setIndex(new THREE.Uint32BufferAttribute(occS, 1)); // Fensteröffnungen übernimmt rmSun() analytisch
   const sunMap = bakeSunMap(renderer, occluder, SUN_DIR, quality === 'low' ? 1024 : 2048); restoreState(renderer, st); occluder.dispose();
   U.uBake1.value = light.b1.texture; U.uBake2.value = light.b2.texture; U.uSunMap.value = sunMap.rt.texture; U.uSunMat.value.copy(sunMap.matrix);
   await pause();
@@ -65,8 +66,8 @@ export async function createRoom({ scene, renderer, quality = 'medium', camera }
   // ---- Zustand der Jahreszeiten ----
   const cur = {}, from = {}, to = {}; for (const k of KEYS) { cur[k] = new THREE.Color(); from[k] = new THREE.Color(); to[k] = new THREE.Color(); }
   let season = 0, blend = 1, outA = 1, outB = 1, art = 0, nextArt = 0, amount = 0, flick = 1, face = -1, envDirty = false;
-  const apply = () => { U.uSky.value.copy(cur.sky); U.uSunB.value.copy(cur.sun); U.uAmb.value.copy(cur.amb); U.uLampC.value.copy(cur.lamp); sun.color.copy(cur.sun); sun.intensity = 1; dust.material.uniforms.uC.value.copy(cur.sun).multiplyScalar(.055); mats.shade.userData.own.uGlow.value.copy(cur.lamp).multiplyScalar(1.55); applyFire(); };
-  const applyFire = () => { U.uFire.value.copy(cur.fire).multiplyScalar(flick); fireLight.color.copy(cur.fire); fireLight.intensity = .85 * flick; fire.material.uniforms.uP.value = .52 + .10 * cur.fire.r; mats.bark.userData.own.uGlow.value.copy(cur.fire).multiplyScalar(1.5 * flick); };
+  const apply = () => { U.uSky.value.copy(cur.sky); U.uSunB.value.copy(cur.sun); U.uAmb.value.copy(cur.amb); U.uLampC.value.copy(cur.lamp); sun.color.copy(cur.sun); sun.intensity = 1; dust.material.uniforms.uC.value.copy(cur.sun).multiplyScalar(.045); mats.shade.userData.own.uGlow.value.copy(cur.lamp).multiplyScalar(1.55); applyFire(); };
+  const applyFire = () => { U.uFire.value.copy(cur.fire).multiplyScalar(flick); fireLight.color.copy(cur.fire); fireLight.intensity = .85 * flick; fire.material.uniforms.uP.value = .52 + .10 * cur.fire.r; mats.bark.userData.own.uGlow.value.copy(cur.fire).multiplyScalar(1.1 * flick); };
 
   // ---- Umgebungslicht: Aufnahme des Zimmers von der Tischmitte aus ----
   const envSize = quality === 'high' ? 256 : 128, cube = new THREE.WebGLCubeRenderTarget(envSize, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
@@ -74,7 +75,7 @@ export async function createRoom({ scene, renderer, quality = 'medium', camera }
   const capture = new THREE.Scene(); capture.matrixWorldAutoUpdate = false; capture.children = [group]; const pmrem = new THREE.PMREMGenerator(renderer);
   st = saveState(renderer); renderer.setClearColor(0x3a332c, 1); for (let k = 0; k < 6; k++) { renderer.setRenderTarget(cube, k); renderer.clear(); } let env = pmrem.fromCubemap(cube.texture); restoreState(renderer, st); capture.environment = env.texture;
   const shot = k => { // k = 0..5 eine Seite, -1 alle
-    const s0 = saveState(renderer), auto = renderer.shadowMap.autoUpdate, au = weather.visible, ad = dust.visible; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = true; renderer.setClearColor(0x000000, 1); weather.visible = dust.visible = glass.visible = false; sky.material.uniforms.uGain.value = outNow() * 2.1; group.updateMatrixWorld(true);
+    const s0 = saveState(renderer), auto = renderer.shadowMap.autoUpdate, au = weather.visible, ad = dust.visible; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = true; renderer.setClearColor(0x000000, 1); weather.visible = dust.visible = glass.visible = false; sky.material.uniforms.uGain.value = outNow() * 3.4; group.updateMatrixWorld(true);
     if (k < 0) cubeCam.update(renderer, capture); else { renderer.shadowMap.autoUpdate = false; cube.texture.generateMipmaps = k === 5; renderer.setRenderTarget(cube, k); renderer.render(capture, cubeCam.children[k]); cube.texture.generateMipmaps = true; }
     renderer.shadowMap.autoUpdate = auto; weather.visible = au; dust.visible = ad; glass.visible = true; sky.material.uniforms.uGain.value = outNow(); restoreState(renderer, s0); };
   const refresh = () => { const s0 = saveState(renderer); env = pmrem.fromCubemap(cube.texture, env); restoreState(renderer, s0); };

@@ -17,7 +17,11 @@ class_name = "GameRoom"
 name = "MATCHMAKER"
 class_name = "Matchmaker"
 
+[[durable_objects.bindings]]
+name = "KONTEN"
+class_name = "Konten"
+
 # new_sqlite_classes ist Voraussetzung für Durable Objects im Gratis-Tarif.
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["GameRoom", "Matchmaker"]
+new_sqlite_classes = ["GameRoom", "Matchmaker", "Konten"]

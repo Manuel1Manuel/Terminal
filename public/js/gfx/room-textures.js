@@ -25,7 +25,7 @@ export function rawMaterial(frag, uniforms, extra = {}) {
 const SPECS = {
   oak:     { glsl: WOOD, size: [2.0, 0.5], px: [2048, 1024], wood: { uC1: [.395, .235, .118], uC2: [.225, .115, .050], uC3: [.085, .042, .020], uRing: .0052, uBoard: 0, uRough: .47 } },
   dark:    { glsl: WOOD, size: [2.0, 0.5], px: [2048, 1024], wood: { uC1: [.150, .074, .036], uC2: [.070, .031, .015], uC3: [.022, .011, .007], uRing: .0060, uBoard: 0, uRough: .42 } },
-  table:   { glsl: WOOD, size: [1.12, 0.92], px: [2048, 2048], clamp: true, wood: { uC1: [.215, .112, .054], uC2: [.098, .045, .021], uC3: [.030, .015, .009], uRing: .0058, uBoard: .153, uRough: .33 } },
+  table:   { glsl: WOOD, size: [1.12, 0.92], px: [2048, 2048], clamp: true, wood: { uC1: [.168, .083, .038], uC2: [.073, .032, .015], uC3: [.030, .015, .009], uRing: .0058, uBoard: .153, uRough: .36 } },
   plaster: { glsl: PLASTER, size: [1.4, 1.4], px: [1024, 1024] },
   stone:   { glsl: STONE, size: [1.0, 1.0], px: [1024, 1024] },
   brick:   { glsl: BRICK, size: [.92, .852], px: [512, 512], repeat: true },

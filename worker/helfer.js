@@ -47,7 +47,35 @@ export function saubererText(wert, max) {
   return Array.from(text).slice(0, max).join('').trim();
 }
 
-export const saubererName = (wert) => saubererText(wert, 24) || 'Gast';
+const GAST = ' (Gast)';
+
+/** Gastname mit festem Zusatz: so kann niemand ohne Anmeldung einen Kontonamen vortäuschen. */
+export function gastName(wert) {
+  const name = saubererText(saubererText(wert, 64).replace(/(\s*\(gast\))+$/i, ''), 24 - GAST.length);
+  return !name || name.toLowerCase() === 'gast' ? 'Gast' : name + GAST;
+}
+
+/** Anzeige eines Spielers: Für Angemeldete zählt allein der Kontoname vom Server. */
+export const spielerAngabe = (konto, wunschname) =>
+  konto ? { name: konto.name, konto: true } : { name: gastName(wunschname), konto: false };
+
+// Kontodaten auf dem internen Weg vom Worker zu den Durable Objects.
+const KONTO_KOPF = 'x-schach-konto';
+
+/** Kopie der Anfrage mit geprüfter Identität. Ein vom Client mitgeschickter Kopf wird immer verworfen. */
+export function mitKonto(request, konto) {
+  const headers = new Headers(request.headers);
+  headers.delete(KONTO_KOPF);
+  headers.delete('cookie'); // die Sitzung geht den Raum nichts an
+  if (konto) headers.set(KONTO_KOPF, encodeURIComponent(JSON.stringify({ id: konto.id, name: konto.name })));
+  return new Request(request, { headers });
+}
+
+/** Nur in Durable Objects verwenden: Sie sind ausschließlich über den Worker erreichbar. */
+export function kontoAus(request) {
+  const kopf = request.headers.get(KONTO_KOPF);
+  return kopf ? JSON.parse(decodeURIComponent(kopf)) : null;
+}
 
 const ganz = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 

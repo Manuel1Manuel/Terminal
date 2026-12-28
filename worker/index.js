@@ -1,5 +1,7 @@
-import { istCode, muenzwurf, neuerCode, pruefeZeit, saubererName, Drossel } from './helfer.js';
+import { behandleKonto, leseSitzung } from './konten.js';
+import { istCode, mitKonto, muenzwurf, neuerCode, pruefeZeit, spielerAngabe, Drossel } from './helfer.js';
 
+export { Konten } from './konten.js';
 export { GameRoom } from './spielraum.js';
 export { Matchmaker } from './vermittler.js';
 
@@ -57,6 +59,16 @@ async function leseKoerper(request) {
   }
 }
 
+/** Angemeldeter Nutzer oder null. Eine Störung des Kontensystems macht niemanden spielunfähig, nur zum Gast. */
+async function angemeldet(request, env) {
+  try {
+    return await leseSitzung(request, env);
+  } catch (e) {
+    console.error('Sitzung nicht lesbar', e?.message);
+    return null;
+  }
+}
+
 async function erstelleRaum(request, env) {
   if (zuViele(request)) return fehler(429, 'zu-viele', 'Zu viele Partien in kurzer Zeit. Bitte kurz warten.', { 'retry-after': '10' });
   const koerper = await leseKoerper(request);
@@ -74,18 +86,21 @@ async function erstelleRaum(request, env) {
   if (!['w', 'b', 'zufall'].includes(wunsch)) return fehler(400, 'farbe', 'Ungültige Farbe.');
   const farbe = wunsch === 'zufall' ? (muenzwurf() ? 'w' : 'b') : wunsch;
 
+  const konto = await angemeldet(request, env);
   for (let versuch = 0; versuch < 6; versuch++) {
     const code = neuerCode();
     const raum = env.GAME_ROOM.get(env.GAME_ROOM.idFromName(code));
-    const tokens = await raum.anlegen({ code, zeit, schnell: false, weissIdx: farbe === 'w' ? 0 : 1, namen: [saubererName(daten.name)] });
+    const tokens = await raum.anlegen({ code, zeit, schnell: false, weissIdx: farbe === 'w' ? 0 : 1, spieler: [spielerAngabe(konto, daten.name)] });
     if (tokens) return json({ code, token: tokens[0], farbe, zeit }, 201);
   }
   return fehler(503, 'voll', 'Es konnte kein freier Code gefunden werden.');
 }
 
-async function api(request, env, url) {
+async function api(request, env, ctx, url) {
   const pfad = url.pathname;
   if (fremdeHerkunft(request, url)) return fehler(403, 'herkunft', 'Anfrage von fremder Seite abgewiesen.');
+
+  if (pfad.startsWith('/api/konto/')) return behandleKonto(request, env, ctx);
 
   if (pfad === '/api/raum') {
     if (request.method !== 'POST') return fehler(405, 'methode', 'Nur POST.', { allow: 'POST' });
@@ -107,7 +122,7 @@ async function api(request, env, url) {
       server.close(4404, 'Raum unbekannt');
       return new Response(null, { status: 101, webSocket: client });
     }
-    return env.GAME_ROOM.get(env.GAME_ROOM.idFromName(code)).fetch(request);
+    return env.GAME_ROOM.get(env.GAME_ROOM.idFromName(code)).fetch(mitKonto(request, await angemeldet(request, env)));
   }
 
   const base = url.searchParams.get('base');
@@ -115,15 +130,15 @@ async function api(request, env, url) {
   const zeit = base === null ? null : pruefeZeit({ baseMs: zahl(base), incMs: zahl(url.searchParams.get('inc') ?? '0') });
   if (zeit === undefined) return fehler(400, 'zeit', 'Ungültige Bedenkzeit.');
   const name = zeit ? `${zeit.baseMs}+${zeit.incMs}` : 'ohne';
-  return env.MATCHMAKER.get(env.MATCHMAKER.idFromName(name)).fetch(request);
+  return env.MATCHMAKER.get(env.MATCHMAKER.idFromName(name)).fetch(mitKonto(request, await angemeldet(request, env)));
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return new Response('Nicht gefunden', { status: 404, headers: { 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } });
     try {
-      return await api(request, env, url);
+      return await api(request, env, ctx, url);
     } catch (e) {
       console.error('API-Fehler', e?.message);
       return fehler(500, 'intern', 'Interner Fehler.');

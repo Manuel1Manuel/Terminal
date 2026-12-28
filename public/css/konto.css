@@ -1,0 +1,103 @@
+/* Kontodialog. Nutzt die Farben aus overlay.css; die Ersatzwerte gelten, falls dort etwas umbenannt wird. */
+
+.konto-dialog {
+  --k-flaeche: rgb(var(--tuch, 37 35 32));
+  --k-hell: var(--tuch-hell, #45423c);
+  --k-text: var(--buchs, #f3f1ec);
+  --k-matt: var(--buchs-matt, #bab6ad);
+  --k-akzent: var(--messing, #b3d391);
+  --k-knopf: var(--knopf, #527a37);
+  --k-knopf-hell: var(--knopf-hell, #5f8c41);
+  --k-rot: var(--rot, #b3271d);
+  --k-rot-hell: var(--rot-hell, #ff9a86);
+  --k-linie: var(--linie, rgb(255 255 255 / .12));
+  --k-rahmen: var(--rahmen, rgb(255 255 255 / .3));
+  --k-frei: calc(100dvh - var(--konto-tastatur, 0px));
+
+  position: fixed; inset: 0; margin: max(16px, calc((var(--k-frei) - 600px) / 2)) auto auto; padding: 0;
+  width: min(440px, calc(100vw - 32px)); max-width: none; height: fit-content; max-height: calc(var(--k-frei) - 32px);
+  border: 1px solid var(--k-linie); border-radius: 8px; background: var(--k-flaeche); color: var(--k-text);
+  font: 400 16px/1.45 var(--schrift, system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif);
+  overflow: hidden; pointer-events: auto; user-select: text; -webkit-user-select: text; touch-action: auto;
+}
+.konto-dialog[open] { display: flex; flex-direction: column; }
+.konto-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.konto-dialog, .konto-dialog * { box-sizing: border-box; }
+.konto-dialog [hidden] { display: none !important; }
+.konto-dialog :is(p, h2, ul) { margin: 0; padding: 0; }
+
+.konto-kopf { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 8px 10px 8px 24px; flex: none; border-bottom: 1px solid var(--k-linie); }
+.konto-kopf:has(.konto-symbol:first-child:not([hidden])) { padding-left: 10px; }
+.konto-kopf h2 { flex: 1 1 0; min-width: 0; font-size: 22px; line-height: 1.25; font-weight: 650; overflow-wrap: anywhere; outline: none; }
+.konto-symbol { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; background: none; color: inherit; cursor: pointer; }
+.konto-symbol svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.konto-inhalt { display: flex; flex-direction: column; gap: 18px; min-height: 0; padding: 22px 24px 24px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.konto-inhalt > * { flex: none; }
+.konto-form { display: flex; flex-direction: column; gap: 18px; margin: 0; }
+.konto-feld { display: flex; flex-direction: column; gap: 6px; }
+.konto-feld label { font-weight: 600; }
+.konto-eingabe-huelle { position: relative; }
+.konto-eingabe {
+  display: block; width: 100%; min-height: 48px; margin: 0; padding: 8px 12px; border: 0; border-radius: 7px;
+  background: rgb(0 0 0 / .34); color: var(--k-text); box-shadow: inset 0 0 0 1px var(--k-rahmen);
+  font: inherit; font-size: 17px; -webkit-appearance: none; appearance: none; color-scheme: dark;
+}
+.konto-eingabe[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--k-rot-hell); }
+.konto-eingabe::placeholder { color: #98938a; opacity: 1; }
+.konto-eingabe:is(:autofill, :-webkit-autofill) { -webkit-text-fill-color: var(--k-text); box-shadow: inset 0 0 0 1px var(--k-rahmen), inset 0 0 0 60px #34362d; }
+.konto-eingabe-huelle:has(.konto-zeigen) .konto-eingabe { padding-right: 104px; }
+.konto-eingabe-code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; text-transform: uppercase; }
+.konto-zeigen { position: absolute; right: 2px; top: 2px; bottom: 2px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--k-matt); font: inherit; font-size: 15px; cursor: pointer; }
+.konto-hinweis { min-height: 21px; font-size: 14.5px; color: var(--k-matt); }
+.konto-hinweis[data-stand='fehler'] { color: var(--k-rot-hell); }
+.konto-hinweis[data-stand='gut'] { color: var(--k-akzent); }
+
+.konto-knopf {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 0; padding: 8px 16px;
+  border: 0; border-radius: 7px; background: transparent; color: inherit; box-shadow: inset 0 0 0 1px var(--k-rahmen);
+  font: inherit; font-size: 17px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;
+}
+.konto-knopf-haupt { background: var(--k-knopf); color: #fff; box-shadow: none; }
+.konto-knopf-ernst { background: var(--k-rot); color: #fff; box-shadow: none; }
+.konto-knopf-text { box-shadow: none; color: var(--k-matt); font-size: 16px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+.konto-knopf:is(:disabled, [aria-disabled='true']) { opacity: .5; cursor: default; }
+.konto-knopf:active:not(:disabled), .konto-symbol:active, .konto-zeile:active { filter: brightness(.85); }
+@media (hover: hover) {
+  .konto-knopf:hover:not(:disabled), .konto-symbol:hover, .konto-zeile:hover { background: var(--k-hell); }
+  .konto-knopf-haupt:hover:not(:disabled) { background: var(--k-knopf-hell); }
+  .konto-knopf-ernst:hover:not(:disabled) { background: #c43226; }
+  .konto-zeigen:hover { color: var(--k-text); }
+}
+.konto-dialog :is(button, input):focus-visible { outline: 2px solid var(--k-akzent); outline-offset: 2px; }
+.konto-liste .konto-zeile:focus-visible, .konto-dialog .konto-zeigen:focus-visible { outline-offset: -2px; }
+.konto-neben { display: flex; flex-direction: column; gap: 6px; }
+.konto-paar { display: flex; gap: 10px; }
+.konto-paar > * { flex: 1 1 0; min-width: 0; }
+
+.konto-klein { font-size: 14.5px; color: var(--k-matt); }
+.konto-info { padding: 10px 12px; border-radius: 7px; background: var(--k-hell); }
+.konto-meldung { padding: 10px 12px; border-radius: 7px; background: var(--k-rot); color: #fff; }
+.konto-warnung { padding-left: 12px; border-left: 3px solid var(--k-rot-hell); }
+
+.konto-code {
+  display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: 8px 26px; padding: 18px 8px !important; border-radius: 7px;
+  background: rgb(0 0 0 / .34); font: 600 25px/1.3 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .06em;
+}
+.konto-haken { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; cursor: pointer; }
+.konto-haken input { width: 26px; height: 26px; margin: 0; flex: none; accent-color: var(--k-knopf); cursor: pointer; }
+
+.konto-liste { list-style: none; border-top: 1px solid var(--k-linie); }
+.konto-zeile { display: block; width: 100%; min-height: 54px; margin: 0; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--k-linie); background: none; color: inherit; font: inherit; font-size: 17px; text-align: left; cursor: pointer; }
+.konto-zeile-ernst { color: var(--k-rot-hell); }
+
+.konto-unsichtbar { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; font-size: 16px; }
+
+/* Handy: ganze Fläche, dann bleibt neben der Bildschirmtastatur am meisten Platz */
+@media (max-width: 560px), (max-height: 560px) {
+  .konto-dialog { width: 100vw; margin: 0; height: var(--k-frei); max-height: none; border: 0; border-radius: 0; }
+  .konto-kopf { padding-top: max(8px, env(safe-area-inset-top)); padding-right: max(10px, env(safe-area-inset-right)); }
+  .konto-inhalt { flex: 1 1 0; padding: 20px max(20px, env(safe-area-inset-right), calc(50vw - 260px)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left), calc(50vw - 260px)); }
+}
+@media (max-width: 380px) { .konto-code { font-size: 21px; column-gap: 18px; } }
+@media (prefers-contrast: more) { .konto-dialog { --k-matt: #e4e1da; --k-rahmen: #fff; } }

@@ -1,7 +1,7 @@
 // Schnellpartien: ein Objekt je Zeitkontrolle. Wartende leben nur in ihren WebSockets (Hibernation),
 // es wird nichts gespeichert.
 import { DurableObject } from 'cloudflare:workers';
-import { Drossel, leseNachricht, muenzwurf, neuerCode, pruefeZeit, saubererName, schliesse, sende } from './helfer.js';
+import { Drossel, kontoAus, leseNachricht, muenzwurf, neuerCode, pruefeZeit, schliesse, sende, spielerAngabe } from './helfer.js';
 
 const FRISCH_MS = 75_000; // länger ohne Ping gilt eine Verbindung als tot (z. B. eingefrorener iPad-Tab)
 const MAX_WARTENDE = 500;
@@ -21,7 +21,7 @@ export class Matchmaker extends DurableObject {
     if (this.ctx.getWebSockets().length >= MAX_WARTENDE) return new Response(null, { status: 503 });
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ zustand: 'neu', zeit, seit: Date.now() });
+    server.serializeAttachment({ zustand: 'neu', zeit, konto: kontoAus(request), seit: Date.now() });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -35,7 +35,7 @@ export class Matchmaker extends DurableObject {
       sende(ws, { t: 'fehler', code: 'ungueltig', text: 'Nachricht nicht verstanden.' });
       return;
     }
-    ws.serializeAttachment({ ...a, zustand: 'wartet', name: saubererName(n.name), seit: Date.now() });
+    ws.serializeAttachment({ ...a, zustand: 'wartet', spieler: spielerAngabe(a.konto, n.name), seit: Date.now() });
     await this.paare();
   }
 
@@ -81,7 +81,7 @@ export class Matchmaker extends DurableObject {
       const code = neuerCode();
       try {
         const raum = this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(code));
-        const tokens = await raum.anlegen({ code, zeit: paar[0].a.zeit, schnell: true, weissIdx, namen: paar.map((p) => p.a.name) });
+        const tokens = await raum.anlegen({ code, zeit: paar[0].a.zeit, schnell: true, weissIdx, spieler: paar.map((p) => p.a.spieler) });
         if (tokens) return { code, tokens, weissIdx };
       } catch (e) {
         console.error('Raum anlegen fehlgeschlagen', e?.message);

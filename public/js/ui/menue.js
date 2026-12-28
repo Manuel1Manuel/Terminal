@@ -76,6 +76,12 @@ export class Menue {
     }
   }
 
+  setzeKonto(konto) {
+    setText(this.kontoText, konto ? konto.name : 'Anmelden');
+    this.kontoZeile.setAttribute('aria-label', konto ? `Konto ${konto.name}` : 'Anmelden');
+    for (const n of this.namen) n.el.hidden = Boolean(konto);
+  }
+
   setzeName(name) { for (const n of this.namen) n.setzen(name); }
 
   #kopf(titel, zurueck = () => this.zeige('haupt'), vorlesen = 'Zurück') {
@@ -86,12 +92,15 @@ export class Menue {
 
   #haupt() {
     const zeile = (text, ziel) => h('button', { type: 'button', class: 'menue-zeile', on: { click: ziel } }, text);
+    this.kontoText = h('span', { class: 'menue-konto' }, 'Anmelden');
+    this.kontoZeile = zeile(this.kontoText, () => this.ui.emit('konto'));
     return h('div', { class: 'sicht sicht-haupt' },
       h('h1', null, 'Schach am Kamin'),
       h('nav', { class: 'menue-liste', 'aria-label': 'Hauptmenü' },
         zeile('Gegen Bot', () => this.zeige('bot')),
         zeile('Online', () => this.zeige('online')),
         zeile('Zu zweit', () => this.zeige('lokal')),
+        this.kontoZeile,
         zeile('Einstellungen', () => this.ui.oeffneEinstellungen())));
   }
 
@@ -151,7 +160,11 @@ export class Menue {
   #online() {
     const nameFeld = namensfeld(this.ui);
     this.namen.push(nameFeld);
-    const wer = () => { nameFeld.uebernehmen(); return this.ui.settings.playerName || 'Gast'; };
+    const wer = () => {
+      if (this.ui.konto) return this.ui.konto.name;
+      nameFeld.uebernehmen();
+      return this.ui.settings.playerName || 'Gast';
+    };
     this.codeFeld = h('input', { type: 'text', class: 'eingabe eingabe-code', maxlength: 200, 'aria-label': 'Code', placeholder: 'Code', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go' });
     const beitreten = h('button', { type: 'submit', class: 'knopf', disabled: true }, 'Beitreten');
     this.pruefeCode = () => {

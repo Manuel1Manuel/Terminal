@@ -14,6 +14,10 @@
   --ebenholz: #1f1d1b;
   --rot: #b3271d;
   --rot-hell: #ff9a86;
+  --flaeche: #262421;
+  --kopf: #1f1d1b;
+  --grund: #302e2b;
+  --radius: 7px;
   --linie: rgb(255 255 255 / .12);
   --rahmen: rgb(255 255 255 / .3);
   --schrift: 'Avenir Next', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Noto Sans', sans-serif;
@@ -40,7 +44,7 @@ html:not(.zeigt-3d) #szene { display: none; }
 #szene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 #overlay {
-  --tastatur: 0px; --flaeche: rgb(var(--tuch));
+  --tastatur: 0px;
   position: fixed; inset: 0; height: 100vh; height: 100dvh; overflow: hidden;
   pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
@@ -63,7 +67,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 
 .knopf {
   display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-  min-height: 48px; padding: 8px 18px; border-radius: 7px;
+  min-height: 48px; padding: 8px 18px; border-radius: var(--radius);
   background: transparent; box-shadow: inset 0 0 0 1px var(--rahmen);
   font-size: 17px; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color .12s;
 }
@@ -73,7 +77,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .knopf:active:not(:disabled) { background: var(--tuch-hell); }
 .knopf-haupt:active:not(:disabled) { background: #446730; }
 .knopf-ernst:active:not(:disabled) { background: #8f1d15; }
-.knopf-leise { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 7px; flex: none; }
+.knopf-leise { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); flex: none; }
 .knopf-leise:active { background: var(--tuch-hell); }
 .knopf-paar { display: flex; gap: 10px; }
 .knopf-paar > * { flex: 1 1 0; min-width: 0; }
@@ -95,7 +99,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .figur-b .figur-kerbe { fill: none; stroke: #d6d2ca; stroke-width: 1.4; }
 
 .eingabe {
-  display: block; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 7px;
+  display: block; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--radius);
   background: rgb(0 0 0 / .34); color: var(--buchs); box-shadow: inset 0 0 0 1px var(--rahmen);
   font: 400 17px/1.3 var(--schrift); user-select: text; -webkit-user-select: text; -webkit-appearance: none; appearance: none;
 }
@@ -105,11 +109,11 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 
 /* ---- Auswahlreihen */
 .wahl-titel { font-size: 15px; color: var(--buchs-matt); margin-bottom: 6px; }
-.wahl-optionen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; box-shadow: inset 0 0 0 1px var(--rahmen); border-radius: 7px; }
+.wahl-optionen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; box-shadow: inset 0 0 0 1px var(--rahmen); border-radius: var(--radius); }
 .option { position: relative; display: block; min-width: 0; cursor: pointer; }
 .option + .option { border-left: 1px solid var(--linie); }
 .option input, .regal-platz input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.option-flaeche { display: grid; place-items: center; min-height: 46px; padding: 4px 6px; border-radius: 7px; text-align: center; font-size: 16px; line-height: 1.15; }
+.option-flaeche { display: grid; place-items: center; min-height: 46px; padding: 4px 6px; border-radius: var(--radius); text-align: center; font-size: 16px; line-height: 1.15; }
 .option input:checked + .option-flaeche { background: var(--buchs); color: var(--ebenholz); }
 .raster-sechs, .raster-sieben { font-variant-numeric: tabular-nums lining-nums; }
 .raster-sechs .option-flaeche, .raster-sieben .option-flaeche { white-space: nowrap; padding-inline: 1px; font-size: 14px; }
@@ -147,6 +151,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .sicht-haupt h1 { font-size: 40px; line-height: 1.08; letter-spacing: -.01em; }
 .menue-liste { display: flex; flex-direction: column; }
 .menue-zeile { min-height: 64px; text-align: left; font-size: 25px; line-height: 1.2; border-top: 1px solid var(--linie); transition: color .12s, padding-left .12s; }
+.menue-konto { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menue-zeile:last-child { border-bottom: 1px solid var(--linie); }
 .menue-zeile:active { color: var(--messing); padding-left: 10px; }
 @media (hover: hover) { .menue-zeile:hover { color: var(--messing); padding-left: 10px; } }
@@ -157,7 +162,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .code-zeile .eingabe { flex: 1 1 0; min-width: 0; }
 .eingabe-code { text-transform: uppercase; letter-spacing: .1em; }
 .eingabe-code::placeholder { text-transform: none; letter-spacing: 0; }
-.meldung { padding: 10px 12px; background: var(--rot); color: #fff; border-radius: 7px; }
+.meldung { padding: 10px 12px; background: var(--rot); color: #fff; border-radius: var(--radius); }
 
 /* Gegnerregal */
 .regal { display: grid; grid-template-columns: repeat(var(--anzahl), minmax(0, 1fr)); }
@@ -189,7 +194,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .spalte-links { position: absolute; left: var(--rand-l); top: var(--rand-o); bottom: var(--rand-u); width: var(--seite); display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
 .spalte-rechts { position: absolute; right: var(--rand-r); bottom: var(--rand-u); width: var(--seite); max-height: min(560px, calc(100% - 2 * var(--rand-o))); display: flex; flex-direction: column; gap: 8px; }
 
-.schild { display: flex; flex-direction: column; background: rgb(var(--tuch) / .84); border-radius: 7px; box-shadow: inset 3px 0 0 transparent; flex: none; }
+.schild { display: flex; flex-direction: column; background: rgb(var(--tuch) / .84); border-radius: var(--radius); box-shadow: inset 3px 0 0 transparent; flex: none; }
 .schild-unten { flex-direction: column-reverse; }
 .schild-dran { box-shadow: inset 3px 0 0 var(--messing); }
 .schild-text { padding: 9px 12px; min-width: 0; }
@@ -214,7 +219,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .beute .figur.beute-neu { margin-left: 2px; }
 .beute-plus { margin-left: 7px; font-size: 15px; color: var(--messing); font-variant-numeric: tabular-nums lining-nums; }
 
-.uhr { font-weight: 600; display: flex; align-items: center; justify-content: space-between; padding: 5px 12px; font-size: 36px; line-height: 1.12; color: var(--buchs); border-radius: 7px; }
+.uhr { font-weight: 600; display: flex; align-items: center; justify-content: space-between; padding: 5px 12px; font-size: 36px; line-height: 1.12; color: var(--buchs); border-radius: var(--radius); }
 .uhr.laeuft { background: var(--buchs); color: var(--ebenholz); }
 .uhr.knapp { color: var(--rot-hell); }
 .uhr.laeuft.knapp { background: var(--rot); color: #fff; }
@@ -231,44 +236,44 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .balken-bahn { position: relative; width: 10px; height: 100%; max-height: 420px; background: #1a100a; border-radius: 2px; overflow: hidden; box-shadow: 0 0 0 1px rgb(239 230 208 / .4); }
 .balken-weiss { --anteil: .5; position: absolute; inset: 0; background: var(--buchs); transform-origin: bottom; transform: scaleY(var(--anteil)); transition: transform .4s ease-out; }
 .balken[data-unten='b'] .balken-weiss { transform-origin: top; }
-.balken-zahl { padding: 2px 7px; border-radius: 7px; background: rgb(var(--tuch) / .84); font-size: 15px; font-variant-numeric: tabular-nums lining-nums; }
+.balken-zahl { padding: 2px 7px; border-radius: var(--radius); background: rgb(var(--tuch) / .84); font-size: 15px; font-variant-numeric: tabular-nums lining-nums; }
 
-.zugfeld { display: flex; flex-direction: column; min-height: 0; background: rgb(var(--tuch) / .84); border-radius: 7px; }
+.zugfeld { display: flex; flex-direction: column; min-height: 0; background: rgb(var(--tuch) / .84); border-radius: var(--radius); }
 .zugfeld-leer { display: none; }
 .zuege { overflow-y: auto; overscroll-behavior: contain; min-height: 0; max-height: 36vh; max-height: 36dvh; padding: 4px; touch-action: pan-y; scrollbar-width: none; }
 .zuege::-webkit-scrollbar { display: none; }
 .zug-paar { display: flex; align-items: center; }
 .zug-nummer { width: 34px; padding-right: 8px; text-align: right; font-size: 14px; color: var(--buchs-matt); flex: none; font-variant-numeric: tabular-nums lining-nums; }
 .zug, .zug-luecke { flex: 0 1 calc((100% - 34px) / 2); min-width: 44px; }
-.zug { min-height: 44px; padding: 0 9px; text-align: left; font-size: 17px; border-radius: 7px; white-space: nowrap; font-variant-numeric: lining-nums; }
+.zug { min-height: 44px; padding: 0 9px; text-align: left; font-size: 17px; border-radius: var(--radius); white-space: nowrap; font-variant-numeric: lining-nums; }
 .zug-luecke { padding: 0 9px; color: var(--buchs-matt); }
 .zug-aktiv { background: rgb(239 230 208 / .2); }
 .zugfeld-vergangen .zug-aktiv { background: var(--messing); color: var(--ebenholz); }
 .zugfeld-vergangen { box-shadow: inset 0 0 0 1px var(--messing-tief); }
 @media (hover: hover) and (pointer: fine) { .zug { min-height: 32px; } .zug:hover:not(.zug-aktiv), .blaetter:hover:not(:disabled) { background: var(--tuch-hell); } }
 .blaettern { display: flex; border-top: 1px solid var(--linie); flex: none; }
-.blaetter { flex: 1 1 0; min-width: 44px; height: 44px; display: grid; place-items: center; border-radius: 7px; }
+.blaetter { flex: 1 1 0; min-width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius); }
 .blaetter:disabled { opacity: .38; }
 .blaetter:active:not(:disabled) { background: var(--tuch-hell); }
 
-.aktionen { display: grid; grid-template-columns: repeat(4, 1fr); background: rgb(var(--tuch) / .84); border-radius: 7px; flex: none; }
-.aktion { position: relative; min-width: 44px; min-height: 58px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 7px; }
+.aktionen { display: grid; grid-template-columns: repeat(4, 1fr); background: rgb(var(--tuch) / .84); border-radius: var(--radius); flex: none; }
+.aktion { position: relative; min-width: 44px; min-height: 58px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: var(--radius); }
 .aktion-text { font-size: 12px; line-height: 1.1; white-space: nowrap; }
 .aktion:disabled { opacity: .42; }
 .aktion:active:not(:disabled), .aktion[aria-expanded='true'] { background: var(--tuch-hell); }
 @media (hover: hover) { .aktion:hover:not(:disabled) { background: var(--tuch-hell); } }
 .zaehler { position: absolute; top: 3px; left: calc(50% + 5px); min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--messing); color: var(--ebenholz); font-size: 13px; line-height: 20px; text-align: center; }
-.mehr { position: absolute; right: 0; bottom: 0; width: 100%; background: rgb(var(--tuch) / .97); border-radius: 7px; border-top: 1px solid var(--linie); padding: 4px 0; margin-bottom: 124px; z-index: 2; }
+.mehr { position: absolute; right: 0; bottom: 0; width: 100%; background: rgb(var(--tuch) / .97); border-radius: var(--radius); border-top: 1px solid var(--linie); padding: 4px 0; margin-bottom: 124px; z-index: 2; }
 .mehr-zeile { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px; text-align: left; font-size: 17px; }
 .mehr-zeile:active { background: var(--tuch-hell); }
 @media (hover: hover) { .mehr-zeile:hover { background: var(--tuch-hell); } }
 
 /* ---- Kopfstapel: Status, Verbindung, Angebote, kurze Meldungen */
 .kopfstapel { position: absolute; top: var(--rand-o); left: calc(var(--rand-l) + var(--seite) + 14px); right: calc(var(--rand-r) + var(--seite) + 14px); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 5; }
-.hinweis { max-width: 100%; padding: 7px 14px; border-radius: 7px; background: rgb(var(--tuch) / .88); font-size: 16px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+.hinweis { max-width: 100%; padding: 7px 14px; border-radius: var(--radius); background: rgb(var(--tuch) / .88); font-size: 16px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
 .hinweis-verbindung[data-stand='getrennt'], .toast-fehler { background: var(--rot); color: #fff; }
 .toasts { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 100%; }
-.angebot { width: min(380px, 100%); padding: 14px; background: rgb(var(--tuch) / .96); border-top: 1px solid var(--linie); border-radius: 7px; display: flex; flex-direction: column; gap: 12px; }
+.angebot { width: min(380px, 100%); padding: 14px; background: rgb(var(--tuch) / .96); border-top: 1px solid var(--linie); border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; }
 .angebot-text { text-align: center; overflow-wrap: anywhere; }
 
 /* ---- Blätter am rechten Rand */
@@ -294,7 +299,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .nachricht { max-width: 86%; align-self: flex-start; overflow-wrap: anywhere; flex: none; }
 .nachricht-von { display: block; font-size: 14px; color: var(--messing); }
 .nachricht-text { display: block; line-height: 1.4; }
-.nachricht.eigen { align-self: flex-end; padding: 7px 11px; background: var(--tuch-hell); border-radius: 7px; }
+.nachricht.eigen { align-self: flex-end; padding: 7px 11px; background: var(--tuch-hell); border-radius: var(--radius); }
 .chat-eingabe { display: flex; gap: 8px; flex: none; }
 .chat-eingabe .eingabe { flex: 1 1 0; min-width: 0; }
 .knopf-senden { width: 48px; padding: 0; flex: none; }
@@ -310,13 +315,15 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 .hat-ergebnis .spalte-rechts { visibility: hidden; }
 
 /* ---- Leisten: Umwandlung und Rückfrage */
-.leiste { position: absolute; left: 50%; bottom: calc(var(--rand-u) + 6px); transform: translateX(-50%); z-index: 7; padding: 12px; background: rgb(var(--tuch) / .97); border-top: 1px solid var(--linie); border-radius: 7px; }
+.leiste { position: absolute; left: 50%; bottom: calc(var(--rand-u) + 6px); transform: translateX(-50%); z-index: 7; padding: 12px; background: rgb(var(--tuch) / .97); border-top: 1px solid var(--linie); border-radius: var(--radius); }
 .umwandlung { display: flex; align-items: center; gap: 6px; }
 .umwandlung-reihe { display: flex; gap: 4px; }
-.umwandlung-figur { width: 70px; height: 82px; display: grid; place-items: center; border-radius: 7px; }
+#overlay .umwandlung:not(.umwandlung-am-feld) { background: #f3f1ec; color: #55514b; }
+@media (hover: hover) { .umwandlung .knopf-leise:hover { background: #dcd9d1; } }
+.umwandlung-figur { width: 70px; height: 82px; display: grid; place-items: center; border-radius: var(--radius); }
 .umwandlung-bild { width: 66px; height: 66px; background: center / 100% 100% no-repeat; }
-.umwandlung-figur:active { background: var(--tuch-hell); }
-@media (hover: hover) { .umwandlung-figur:hover { background: var(--tuch-hell); } }
+.umwandlung-figur:active { background: #cfdcb9; }
+@media (hover: hover) { .umwandlung-figur:hover { background: #dfe8cf; } }
 .frage { width: min(380px, calc(100% - 28px)); padding: 18px; }
 .frage-text { font-size: 20px; margin-bottom: 16px; text-align: center; }
 
@@ -448,10 +455,10 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 
 /* ==== 2D-Ansicht: Brett links als Mittelpunkt, Spielerzeilen darüber und darunter, Seitenbereich daneben ==== */
 .ansicht-2d {
-  --flaeche: #262421; --kopf: #1f1d1b; --zeile: 50px; --abstand: 8px; --spalt: 52px; --seite-min: 300px; --seite-max: 500px; --balken: 24px;
+  --zeile: 50px; --abstand: 8px; --spalt: 52px; --seite-min: 300px; --seite-max: 500px; --balken: 24px;
   --brett: min(100dvh - var(--rand-o) - var(--rand-u) - 2 * var(--zeile) - 2 * var(--abstand),
     100vw - var(--rand-l) - var(--rand-r) - var(--spalt) - var(--seite-min) - var(--balken));
-  background: #302e2b;
+  background: var(--grund);
 }
 .ansicht-2d .spiel {
   display: grid; justify-content: center; align-content: center; padding: var(--rand-o) var(--rand-r) var(--rand-u) var(--rand-l);
@@ -527,7 +534,7 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
 @media (hover: hover) { .ansicht-2d .blaetter:hover:not(:disabled) { background: var(--tuch-hell); } }
 .ansicht-2d .blaetter .zeichen { width: 28px; height: 28px; stroke-width: 2.6; }
 .ansicht-2d .aktionen { order: 5; display: flex; background: var(--kopf); border-radius: 0; padding: 2px 8px 8px; }
-.ansicht-2d .aktion { flex: 1 1 0; }
+.ansicht-2d .aktion { flex: 1 1 auto; }
 .ansicht-2d .aktion-text { font-size: 13px; }
 .ansicht-2d .mehr { position: static; flex: 1 1 0; min-height: 0; overflow-y: auto; margin: 0; padding: 8px 0; background: none; border: 0; }
 .ansicht-2d .mehr-zeile { min-height: 52px; padding: 0 20px; border-bottom: 1px solid var(--linie); }
@@ -593,14 +600,17 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
   .ansicht-2d .balken { width: calc(var(--brett)); height: 8px; }
   .ansicht-2d .balken-bahn { width: 100%; height: 8px; border-radius: 0; }
   .ansicht-2d .balken-zahl { display: none; }
+  .ansicht-2d .knopf-ergebnis { position: absolute; left: 8px; right: 8px; top: -4px; margin: 0; min-height: 44px; z-index: 2; }
   .ansicht-2d .angebot { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: 12px; background: #3d3a35; border-radius: 0; }
   .ansicht-2d .mehr { position: fixed; left: 0; right: 0; bottom: 0; width: auto; z-index: 5; padding: 8px max(8px, calc(50vw - var(--brett) / 2)) calc(var(--rand-u) + 8px); display: grid; grid-template-columns: 1fr 1fr; background: #3d3a35; border-radius: 10px 10px 0 0; }
   .ansicht-2d .mehr-zeile { border: 0; padding: 0 12px; }
   .ansicht-2d .chat {
     position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 4; background: var(--flaeche); border-radius: 0;
     padding: 4px max(12px, calc(50vw - var(--brett) / 2 + 12px)) calc(var(--rand-u) + 4px + var(--tastatur));
-    height: max(250px, calc((100dvh - var(--brett)) / 2 - 2px));
+    height: max(250px, calc(100dvh - var(--rand-o) - 2 * var(--zeile) - var(--brett) - 4 * var(--abstand)));
   }
+  /* Offenes Blatt unten: das Brett rückt nach oben, damit es frei bleibt */
+  .ansicht-2d.im-spiel .spiel:has(:is(.chat, .ergebnis):not([hidden])) { align-content: start; }
   .ansicht-2d .chat .blatt-kopf { display: flex; margin-bottom: -8px; }
   .ansicht-2d .chat .blatt-kopf h2 { font-size: 19px; }
   .ansicht-2d.tastatur-offen .chat { height: calc(var(--tastatur) + 230px); }
@@ -621,6 +631,9 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
   .ansicht-2d { --zeile: 58px; --rand-l: 18px; --rand-r: 18px; }
   .ansicht-2d .schild { padding: 0; }
   .ansicht-2d .zugfeld { border-radius: 8px; }
+  .ansicht-2d .ergebnis .blatt-inhalt { grid-template-columns: repeat(4, 1fr); }
+  .ansicht-2d .ergebnis .blatt-inhalt > .knopf-paar { display: contents; }
+  .ansicht-2d .ergebnis:has(.angebot:not([hidden])) .ergebnis-menue { grid-column: span 2; }
 }
 
 /* 2D auf dem Handy quer: Spielerzeilen wandern in den Seitenbereich, das Brett nutzt die ganze Höhe */
@@ -644,8 +657,8 @@ input:focus-visible + span, input:focus-visible ~ .schalter-bahn {
   .ansicht-2d .blaetter { height: 44px; border-radius: 8px; }
   .ansicht-2d .blaetter .zeichen { width: 22px; height: 22px; }
   .ansicht-2d .mit-mehr .zugfeld, .ansicht-2d .mit-chat .zugfeld { display: none; }
-  .ansicht-2d .mehr { padding: 0; }
-  .ansicht-2d .mehr-zeile { min-height: 44px; }
+  .ansicht-2d .mehr { padding: 4px 0; display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+  .ansicht-2d .mehr-zeile { min-height: 46px; padding: 0 10px; gap: 9px; font-size: 15px; border: 0; }
   .ansicht-2d .knopf-ergebnis { margin: 4px 8px; min-height: 44px; }
   .ansicht-2d .angebot { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: 10px 12px; background: #3d3a35; }
   .ansicht-2d.im-spiel .ergebnis { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 3; padding: 4px 12px; }
